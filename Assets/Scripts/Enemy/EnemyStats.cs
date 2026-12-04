@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// The stats and health of one enemy. Put this on every enemy prefab and type different numbers
+/// on each prefab - the script is the same for all enemies.
+/// It also keeps a static list of every living enemy, so towers can find targets without physics.
+/// </summary>
+public class EnemyStats : MonoBehaviour
+{
+    /// <summary>Every enemy that is currently alive and active in the scene.</summary>
+    public static readonly List<EnemyStats> Active = new List<EnemyStats>();
+
+    [Header("Stats")]
+    [Tooltip("Health at spawn.")]
+    [SerializeField, Min(1)] private int maxHealth = 10;
+
+    [Tooltip("How fast this enemy moves along the path (world units per second). " +
+             "Not used yet - the future path-following script will read it.")]
+    [SerializeField, Min(0f)] private float moveSpeed = 2f;
+
+    [Header("Abilities")]
+    [Tooltip("Camo enemies can only be hit by towers that have 'Can Hit Camo' turned on.")]
+    [SerializeField] private bool isCamo = false;
+
+    [Header("Rewards & Damage")]
+    [Tooltip("Money the player gets when this enemy is killed.")]
+    [SerializeField, Min(0)] private int reward = 1;
+
+    [Tooltip("Lives the player loses if this enemy reaches the end of the path.")]
+    [SerializeField, Min(0)] private int livesDamage = 1;
+
+    [Header("Hit Detection")]
+    [Tooltip("Size of this enemy's body (world units, measured on the ground plane). " +
+             "A projectile hits when it passes within this distance of the enemy's centre.")]
+    [SerializeField, Min(0f)] private float bodyRadius = 0.5f;
+
+    public int MaxHealth => maxHealth;
+    public float MoveSpeed => moveSpeed;
+    public bool IsCamo => isCamo;
+    public int Reward => reward;
+    public int LivesDamage => livesDamage;
+    public float BodyRadius => bodyRadius;
+
+    [Header("Runtime (for watching in Play Mode)")]
+    [Tooltip("The enemy's health right now. Watch this drop while a tower attacks. " +
+             "It is set automatically when the enemy spawns - don't edit it.")]
+    [SerializeField] private int currentHealth;
+
+    [Tooltip("Read-only: 1 = normal speed, 0.5 = half speed (while slowed).")]
+    [SerializeField] private float speedMultiplier = 1f;
+
+    [Tooltip("Read-only: seconds of damage-over-time left. 0 = no damage-over-time active.")]
+    [SerializeField] private float dotTimeLeft;
+
+    public int CurrentHealth => currentHealth;
+
+    /// <summary>1 = normal. Lower while slowed (0.5 = half speed).</summary>
+    public float SpeedMultiplier => speedMultiplier;
+
+    /// <summary>Move speed with any slow applied. The path-following script should use this instead of MoveSpeed.</summary>
+    public float CurrentMoveSpeed => moveSpeed * speedMultiplier;
+
+    public bool IsSlowed => slowTimeLeft > 0f;
+    public bool HasDamageOverTime => dotTimeLeft > 0f;
+
+    // Debuff bookkeeping.
+    private float slowTimeLeft;
+    private int dotDamagePerTick;
+    private float dotTickInterval = 1f;
+    private float dotTickTimer;
+    public bool IsDead { get; private set; }
+
+    /// <summary>
+    /// How far along the path this enemy is. The path-following script should keep this updated
+    /// (higher = further along). Towers use it for the 'First' and 'Last' targeting modes.
+    /// </summary>
+    public float PathProgress { get; set; }
+
+    /// <summary>Fired once when this enemy's health reaches 0 (before it is destroyed).</summary>
+    public event Action<EnemyStats> OnDied;
+
+    /// <summary>Fired every time this enemy takes damage.</summary>
+    public event Action<EnemyStats> OnDamaged;
+
+    private void OnEnable()
+    {
+        currentHealth = maxHealth;
+        IsDead = false;
+
+        speedMultiplier = 1f;
+        slowTimeLeft = 0f;
+        dotTimeLeft = 0f;
+        dotDamagePerTick = 0;
+        dotTickTimer = 0f;
+
+        if (!Active.Contains(this))
+            Active.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        Active.Remove(this);
+    }
+
+    private void Update()
+    {
+        if (IsDead)
+            return;
+
+        // Slow wears off when its time runs out.
+        if (slowTimeLeft > 0f)
+        {
+            slowTimeLeft -= Time.deltaTime;
+            if (slowTimeLeft <= 0f)
+            {
+                slowTimeLeft = 0f;
+                speedMultiplier = 1f;
+            }
+        }
+
+        // Damage over time: deals damage every 'dotTickInterval' seconds until its time runs out.
+        if (dotTimeLeft > 0f)
+        {
+            dotTimeLeft -= Time.deltaTime;
+            dotTickTimer += Time.deltaTime;
+
+            if (dotTickTimer >= dotTickInterval)
+            {
+                dotTickTimer -= dotTickInterval;
+                TakeDamage(dotDamagePerTick);
+
+                if (IsDead)
+                    return;
+            }
+
+            if (dotTimeLeft <= 0f)
+            {
+                dotTimeLeft = 0f;
+                dotDamagePerTick = 0;
+                dotTickTimer = 0f;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Slows this enemy (0.5 = half speed) for 'duration' seconds. If it is already slowed, the stronger
+    /// slow is kept and the time is refreshed (slows never stack on top of each other).
+    /// </summary>
+    public void ApplySlow(float multiplier, float duration)
+    {
+        if (IsDead || duration <= 0f)
+            return;
+
+        multiplier = Mathf.Clamp(multiplier, 0f, 1f);
+        bool alreadySlowed = slowTimeLeft > 0f;
+
+        speedMultiplier = alreadySlowed ? Mathf.Min(speedMultiplier, multiplier) : multiplier;
+        slowTimeLeft = Mathf.Max(slowTimeLeft, duration);
+    }
+
+    /// <summary>
+    /// Deals 'damagePerTick' every 'tickInterval' seconds for 'duration' seconds. If it is already active,
+    /// the higher damage is kept and the time is refreshed (it never stacks), and the tick timer is NOT
+    /// reset - so a fast attacker that keeps re-applying it can't stop it from ticking.
+    /// </summary>
+    public void ApplyDamageOverTime(int damagePerTick, float duration, float tickInterval)
+    {
+        if (IsDead || damagePerTick <= 0 || duration <= 0f)
+            return;
+
+        bool alreadyActive = dotTimeLeft > 0f;
+
+        dotDamagePerTick = alreadyActive ? Mathf.Max(dotDamagePerTick, damagePerTick) : damagePerTick;
+        dotTickInterval = Mathf.Max(0.1f, tickInterval);
+        dotTimeLeft = Mathf.Max(dotTimeLeft, duration);
+
+        if (!alreadyActive)
+            dotTickTimer = 0f;
+    }
+
+    /// <summary>Reduces health. Does nothing if the enemy is already dead.</summary>
+    public void TakeDamage(int amount)
+    {
+        if (IsDead || amount <= 0)
+            return;
+
+        currentHealth = Mathf.Max(0, currentHealth - amount);
+        OnDamaged?.Invoke(this);
+
+        if (currentHealth <= 0)
+            Die();
+    }
+
+    private void Die()
+    {
+        IsDead = true;
+
+        // Leave the target list straight away so nothing can hit this enemy again this frame.
+        Active.Remove(this);
+
+        OnDied?.Invoke(this);
+        Destroy(gameObject);
+    }
+}
