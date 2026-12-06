@@ -13,7 +13,11 @@ public enum StatType
     ProjectileSpeed,
     CanHitCamo,
     IncomePerPayout,
-    IncomeInterval
+    IncomeInterval,
+    ApplyDamageOverTime,
+    DotDamagePerTick,
+    DotTickInterval,
+    DotDuration
 }
 
 /// <summary>How the value is applied to the stat.</summary>
@@ -42,8 +46,7 @@ public struct StatChange
     [Tooltip("How the value is applied: Add, Multiply or Set.")]
     public ChangeMode mode;
 
-    [Tooltip("The amount. For whole-number stats (Damage, Pierce, Projectiles Per Shot, Income Per Payout) the result is rounded. " +
-             "For 'Can Hit Camo' any value above 0.5 means ON, otherwise OFF (the mode is ignored).")]
+    [Tooltip("The amount. Whole-number stats are rounded. 'Can Hit Camo' and 'Apply Damage Over Time' turn on above 0.5; the mode is ignored for these toggles.")]
     public float value;
 
     /// <summary>Applies this change to the given stats. Results are kept within sensible limits.</summary>
@@ -80,6 +83,18 @@ public struct StatChange
                 break;
             case StatType.IncomeInterval:
                 stats.incomeInterval = Mathf.Max(0.1f, ApplyFloat(stats.incomeInterval));
+                break;
+            case StatType.ApplyDamageOverTime:
+                stats.applyDamageOverTime = value > 0.5f;
+                break;
+            case StatType.DotDamagePerTick:
+                stats.dotDamagePerTick = Mathf.Max(1, ApplyInt(stats.dotDamagePerTick));
+                break;
+            case StatType.DotTickInterval:
+                stats.dotTickInterval = Mathf.Max(0.1f, ApplyFloat(stats.dotTickInterval));
+                break;
+            case StatType.DotDuration:
+                stats.dotDuration = Mathf.Max(0.1f, ApplyFloat(stats.dotDuration));
                 break;
         }
     }

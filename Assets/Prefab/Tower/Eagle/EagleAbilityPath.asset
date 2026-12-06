@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
+  m_Name: EagleAbilityPath
+  m_EditorClassIdentifier: Assembly-CSharp::TowerPath
+  pathName: Eagle Airstrike
+  tiers:
+  - upgradeName: Long Sight
+    description: Increase attack range.
+    cost: 150
+    changes:
+    - stat: 3
+      mode: 0
+      value: 3
+  - upgradeName: Sharp Talons
+    description: Increase damage and pierce.
+    cost: 225
+    changes:
+    - stat: 0
+      mode: 0
+      value: 5
+    - stat: 1
+      mode: 0
+      value: 1
+  - upgradeName: Camo Spotter
+    description: Increase range and detect camo enemies.
+    cost: 325
+    changes:
+    - stat: 3
+      mode: 0
+      value: 2
+    - stat: 7
+      mode: 2
+      value: 1
+  - upgradeName: Airstrike
+    description: Unlock a targeted strike with extended range and visible AoE.
+    cost: 450
+    changes: []
+  - upgradeName: Eagle's Wrath
+    description: Increase strike range, radius, and damage.
+    cost: 650
+    changes: []
+  tier4Ability:
+    abilityType: 3
+    abilityName: Path Ability
+    description: 
+    cooldown: 20
+    radius: 5
+    duration: 2
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5
+  tier5Ability:
+    abilityType: 3
+    abilityName: Path Ability
+    description: 
+    cooldown: 20
+    radius: 8
+    duration: 5
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 2
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5

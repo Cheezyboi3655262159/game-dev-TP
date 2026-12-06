@@ -49,11 +49,17 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.7f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\Tower\TowerPlacementController.cs" />
+    <Compile Include="Assets\Scripts\Tower\CurrencyPickUp.cs" />
+    <Compile Include="Assets\Scripts\Tower\TowerAbilityRuntime.cs" />
     <Compile Include="Assets\Scripts\forAll\SnapToFloor.cs" />
     <Compile Include="Assets\Scripts\forAll\StatChange.cs" />
+    <Compile Include="Assets\Scripts\Enemy\EnemyHealthBar.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyPathFollower.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerPath.cs" />
+    <Compile Include="Assets\Scripts\Enemy\EnemyWaveSpawner.cs" />
     <Compile Include="Assets\Scripts\Tower\Tower.cs" />
+    <Compile Include="Assets\Scripts\Tower\TowerShopButton.cs" />
     <Compile Include="Assets\Scripts\Tower\FarmIncome.cs" />
     <Compile Include="Assets\Scripts\forAll\PlayerMoney.cs" />
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
@@ -61,6 +67,7 @@
     <Compile Include="Assets\Scripts\Tower\MeleeAttack.cs" />
     <Compile Include="Assets\Scripts\Tower\ProjectileAttack.cs" />
     <Compile Include="Assets\Scripts\Tower\Projectile.cs" />
+    <Compile Include="Assets\Scripts\forAll\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerStats.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerAttackBase.cs" />
   </ItemGroup>

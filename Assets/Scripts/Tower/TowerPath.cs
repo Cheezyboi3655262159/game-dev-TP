@@ -2,6 +2,54 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum TowerPathAbilityType
+{
+    None,
+    LionRally,
+    GorillaGroundSlam,
+    EagleAirstrike,
+    SnakePoisonCloud,
+    HabitatCoinBurst
+}
+
+[Serializable]
+public class TowerPathAbilitySettings
+{
+    public TowerPathAbilityType abilityType;
+    public string abilityName = "Path Ability";
+    [TextArea(1, 3)] public string description;
+    [Min(0f)] public float cooldown = 20f;
+
+    [Header("Area and timing")]
+    [Min(0f)] public float radius = 5f;
+    [Min(0f)] public float duration = 4f;
+    [Min(0f)] public float pulseInterval = 0.5f;
+
+    [Header("Damage and crowd control")]
+    [Min(0)] public int damage = 20;
+    [Min(0f)] public float stunDuration = 1.5f;
+    [Min(0f)] public float damageTakenMultiplier = 1.25f;
+    [Min(1)] public int dotDamagePerTick = 3;
+    [Min(0.1f)] public float dotTickInterval = 0.5f;
+    [Range(0f, 1f)] public float slowMultiplier = 0.7f;
+    [Min(0f)] public float slowDuration = 2f;
+
+    [Header("Lion rally")]
+    [Min(1f)] public float damageMultiplier = 1.25f;
+    [Min(0)] public int pierceBonus = 1;
+    [Min(1f)] public float attackSpeedMultiplier = 1.25f;
+
+    [Header("Eagle airstrike")]
+    [Min(1f)] public float rangeMultiplier = 1.5f;
+
+    [Header("Habitat coin burst and rain")]
+    [Min(0)] public int coinCount = 6;
+    [Min(1)] public int coinValue = 5;
+    [Min(0)] public int coinRainCount = 0;
+    [Min(0f)] public float coinRainDuration = 0f;
+    [Min(0.1f)] public float coinRainInterval = 0.5f;
+}
+
 /// <summary>One tier (upgrade) on a path: a name, a cost, and the stat changes it makes.</summary>
 [Serializable]
 public class UpgradeTier
@@ -33,6 +81,25 @@ public class TowerPath : ScriptableObject
 
     [Tooltip("The 5 upgrades, in the order they are bought. The size is fixed at 5.")]
     [SerializeField] private UpgradeTier[] tiers = new UpgradeTier[TierCount];
+
+    [Header("Ability unlocked at tier 4")]
+    [SerializeField] private TowerPathAbilitySettings tier4Ability = new TowerPathAbilitySettings();
+
+    [Header("Ability upgrade at tier 5")]
+    [SerializeField] private TowerPathAbilitySettings tier5Ability = new TowerPathAbilitySettings();
+
+    public TowerPathAbilitySettings Tier4Ability => tier4Ability;
+    public TowerPathAbilitySettings Tier5Ability => tier5Ability;
+
+    /// <summary>Tier 4 unlocks the ability; tier 5 replaces it with its stronger settings.</summary>
+    public TowerPathAbilitySettings GetAbilityForTiersBought(int tiersBought)
+    {
+        if (tiersBought >= 5 && tier5Ability != null && tier5Ability.abilityType != TowerPathAbilityType.None)
+            return tier5Ability;
+        if (tiersBought >= 4 && tier4Ability != null && tier4Ability.abilityType != TowerPathAbilityType.None)
+            return tier4Ability;
+        return null;
+    }
 
     /// <summary>The upgrade at this index (0 = first upgrade), or null if out of range.</summary>
     public UpgradeTier GetTier(int index)

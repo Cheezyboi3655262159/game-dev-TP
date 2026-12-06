@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
+  m_Name: GorillaAbilityPath
+  m_EditorClassIdentifier: Assembly-CSharp::TowerPath
+  pathName: Gorilla Slam
+  tiers:
+  - upgradeName: Heavy Fists
+    description: Increase melee damage.
+    cost: 150
+    changes:
+    - stat: 0
+      mode: 0
+      value: 8
+  - upgradeName: Grounded Stance
+    description: Increase range and pierce.
+    cost: 225
+    changes:
+    - stat: 3
+      mode: 0
+      value: 1
+    - stat: 1
+      mode: 0
+      value: 1
+  - upgradeName: Tremor Force
+    description: Improve damage and attack speed.
+    cost: 325
+    changes:
+    - stat: 0
+      mode: 0
+      value: 10
+    - stat: 4
+      mode: 0
+      value: 0.5
+  - upgradeName: Ground Slam
+    description: Unlock an area slam that damages and stuns enemies.
+    cost: 450
+    changes: []
+  - upgradeName: Quake Slam
+    description: Strengthen the slam damage, radius, and stun.
+    cost: 650
+    changes: []
+  tier4Ability:
+    abilityType: 0
+    abilityName: Path Ability
+    description: 
+    cooldown: 20
+    radius: 5
+    duration: 4
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5
+  tier5Ability:
+    abilityType: 2
+    abilityName: Path Ability
+    description: 
+    cooldown: 20
+    radius: 5
+    duration: 4
+    pulseInterval: 0.5
+    damage: 50
+    stunDuration: 2
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5

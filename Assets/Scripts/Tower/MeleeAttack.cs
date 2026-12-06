@@ -33,19 +33,6 @@ public class MeleeAttack : TowerAttackBase
     [Tooltip("Seconds the slow lasts. Each new hit refreshes it.")]
     [SerializeField, Min(0.1f)] private float slowDuration = 2f;
 
-    [Header("Debuff: Damage Over Time")]
-    [Tooltip("If ticked, every enemy hit by a swing also takes damage over time.")]
-    [SerializeField] private bool applyDamageOverTime = false;
-
-    [Tooltip("Damage dealt on each tick.")]
-    [SerializeField, Min(1)] private int dotDamagePerTick = 2;
-
-    [Tooltip("Seconds between ticks.")]
-    [SerializeField, Min(0.1f)] private float dotTickInterval = 1f;
-
-    [Tooltip("Total seconds the damage over time lasts. Each new hit refreshes it.")]
-    [SerializeField, Min(0.1f)] private float dotDuration = 3f;
-
     // Reused each swing so it doesn't create a new list every attack.
     private readonly List<EnemyStats> hitList = new List<EnemyStats>();
 
@@ -90,8 +77,11 @@ public class MeleeAttack : TowerAttackBase
         if (applySlow)
             enemy.ApplySlow(slowMultiplier, slowDuration);
 
-        if (applyDamageOverTime)
-            enemy.ApplyDamageOverTime(dotDamagePerTick, dotDuration, dotTickInterval);
+        if (tower.CombatStats.applyDamageOverTime)
+        {
+            TowerStats stats = tower.CombatStats;
+            enemy.ApplyDamageOverTime(stats.dotDamagePerTick, stats.dotDuration, stats.dotTickInterval);
+        }
     }
 
     // The chosen target first, then the enemies nearest to it that are within the splash radius.

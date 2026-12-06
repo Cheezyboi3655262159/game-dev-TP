@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// The stats and health of one enemy. Put this on every enemy prefab and type different numbers
@@ -28,13 +29,19 @@ public class EnemyStats : MonoBehaviour
     [Tooltip("Money the player gets when this enemy is killed.")]
     [SerializeField, Min(0)] private int reward = 1;
 
-    [Tooltip("Lives the player loses if this enemy reaches the end of the path.")]
+    [Tooltip("Damage this enemy deals to the player base when it reaches the end of its spline.")]
     [SerializeField, Min(0)] private int livesDamage = 1;
 
     [Header("Hit Detection")]
     [Tooltip("Size of this enemy's body (world units, measured on the ground plane). " +
              "A projectile hits when it passes within this distance of the enemy's centre.")]
     [SerializeField, Min(0f)] private float bodyRadius = 0.5f;
+
+    [Header("Health Bar")]
+    [Tooltip("Optional. A UI Slider that shows this enemy's health. Its Max Value is set to this enemy's Max Health " +
+             "and its Value follows Current Health. If left empty, the script looks for a Slider on this object " +
+             "or one of its children.")]
+    [SerializeField] private Slider healthBar;
 
     public int MaxHealth => maxHealth;
     public float MoveSpeed => moveSpeed;
@@ -60,13 +67,16 @@ public class EnemyStats : MonoBehaviour
     public float SpeedMultiplier => speedMultiplier;
 
     /// <summary>Move speed with any slow applied. The path-following script should use this instead of MoveSpeed.</summary>
-    public float CurrentMoveSpeed => moveSpeed * speedMultiplier;
+    public float CurrentMoveSpeed => stunTimeLeft > 0f ? 0f : moveSpeed * speedMultiplier;
 
     public bool IsSlowed => slowTimeLeft > 0f;
     public bool HasDamageOverTime => dotTimeLeft > 0f;
 
     // Debuff bookkeeping.
     private float slowTimeLeft;
+    private float stunTimeLeft;
+    private float vulnerabilityTimeLeft;
+    private float damageTakenMultiplier = 1f;
     private int dotDamagePerTick;
     private float dotTickInterval = 1f;
     private float dotTickTimer;
@@ -84,6 +94,13 @@ public class EnemyStats : MonoBehaviour
     /// <summary>Fired every time this enemy takes damage.</summary>
     public event Action<EnemyStats> OnDamaged;
 
+    private void Awake()
+    {
+        // No slider assigned? Use one on this object or its children (e.g. a world-space canvas above the head).
+        if (healthBar == null)
+            healthBar = GetComponentInChildren<Slider>(true);
+    }
+
     private void OnEnable()
     {
         currentHealth = maxHealth;
@@ -91,9 +108,14 @@ public class EnemyStats : MonoBehaviour
 
         speedMultiplier = 1f;
         slowTimeLeft = 0f;
+        stunTimeLeft = 0f;
+        vulnerabilityTimeLeft = 0f;
+        damageTakenMultiplier = 1f;
         dotTimeLeft = 0f;
         dotDamagePerTick = 0;
         dotTickTimer = 0f;
+
+        UpdateHealthBar();
 
         if (!Active.Contains(this))
             Active.Add(this);
@@ -109,6 +131,12 @@ public class EnemyStats : MonoBehaviour
         if (IsDead)
             return;
 
+        if (stunTimeLeft > 0f) stunTimeLeft = Mathf.Max(0f, stunTimeLeft - Time.deltaTime);
+        if (vulnerabilityTimeLeft > 0f)
+        {
+            vulnerabilityTimeLeft -= Time.deltaTime;
+            if (vulnerabilityTimeLeft <= 0f) { vulnerabilityTimeLeft = 0f; damageTakenMultiplier = 1f; }
+        }
         // Slow wears off when its time runs out.
         if (slowTimeLeft > 0f)
         {
@@ -180,17 +208,41 @@ public class EnemyStats : MonoBehaviour
             dotTickTimer = 0f;
     }
 
+    public void ApplyStun(float duration)
+    {
+        if (!IsDead && duration > 0f) stunTimeLeft = Mathf.Max(stunTimeLeft, duration);
+    }
+    public void ApplyDamageVulnerability(float multiplier, float duration)
+    {
+        if (IsDead || duration <= 0f) return;
+        damageTakenMultiplier = Mathf.Max(damageTakenMultiplier, Mathf.Max(1f, multiplier));
+        vulnerabilityTimeLeft = Mathf.Max(vulnerabilityTimeLeft, duration);
+    }
     /// <summary>Reduces health. Does nothing if the enemy is already dead.</summary>
     public void TakeDamage(int amount)
     {
         if (IsDead || amount <= 0)
             return;
 
-        currentHealth = Mathf.Max(0, currentHealth - amount);
+        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * damageTakenMultiplier));
+        currentHealth = Mathf.Max(0, currentHealth - finalDamage);
+        UpdateHealthBar();
         OnDamaged?.Invoke(this);
 
         if (currentHealth <= 0)
             Die();
+    }
+
+    // Keeps the slider in step with this enemy: its max is this enemy's Max Health, its value is Current Health.
+    private void UpdateHealthBar()
+    {
+        if (healthBar == null)
+            return;
+
+        healthBar.minValue = 0f;
+        healthBar.maxValue = maxHealth;
+        healthBar.wholeNumbers = true;
+        healthBar.value = currentHealth;
     }
 
     private void Die()

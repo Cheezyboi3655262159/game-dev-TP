@@ -53,7 +53,7 @@ public abstract class TowerAttackBase : MonoBehaviour
         if (cooldown > 0f || !CanAttack())
             return;
 
-        TowerStats stats = tower.CurrentStats;
+        TowerStats stats = tower.CombatStats;
 
         EnemyStats target = FindTarget(stats);
         if (target == null)
@@ -139,7 +139,7 @@ public abstract class TowerAttackBase : MonoBehaviour
         Tower t = GetComponent<Tower>();
         if (t == null) return;
 
-        float range = Application.isPlaying ? t.CurrentStats.range : t.BaseStats.range;
+        float range = Application.isPlaying ? t.CombatStats.range : t.BaseStats.range;
 
         Gizmos.color = new Color(1f, 0.9f, 0.1f, 0.9f);
         Gizmos.DrawWireSphere(transform.position, range);

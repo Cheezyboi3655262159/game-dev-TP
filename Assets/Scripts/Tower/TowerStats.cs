@@ -39,6 +39,19 @@ public struct TowerStats
     [Tooltip("Can this tower target camo enemies?")]
     public bool canHitCamo;
 
+    [Header("Damage Over Time")]
+    [Tooltip("Applies damage over time to enemies hit by this tower.")]
+    public bool applyDamageOverTime;
+
+    [Tooltip("Damage dealt by each damage-over-time tick.")]
+    [Min(1)] public int dotDamagePerTick;
+
+    [Tooltip("Seconds between damage-over-time ticks.")]
+    [Min(0.1f)] public float dotTickInterval;
+
+    [Tooltip("How long damage over time lasts after a hit.")]
+    [Min(0.1f)] public float dotDuration;
+
     [Header("Economy (farm towers)")]
     [Tooltip("Money earned each payout. 0 = this tower earns nothing.")]
     [Min(0)] public int incomePerPayout;
@@ -66,6 +79,10 @@ public struct TowerStats
         projectilesPerShot = 1,
         projectileSpeed = 10f,
         canHitCamo = false,
+        applyDamageOverTime = false,
+        dotDamagePerTick = 2,
+        dotTickInterval = 1f,
+        dotDuration = 3f,
         incomePerPayout = 0,
         incomeInterval = 10f
     };
