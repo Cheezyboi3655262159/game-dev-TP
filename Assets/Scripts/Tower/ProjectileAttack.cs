@@ -41,9 +41,7 @@ public class ProjectileAttack : TowerAttackBase
     {
         Vector3 origin = firePoint.position;
 
-        Vector3 direction = target.transform.position - origin;
-        if (flattenToGround)
-            direction.y = 0f;
+        Vector3 direction = GetAimOffset(target, stats, origin);
 
         if (direction.sqrMagnitude < 0.0001f)
             direction = transform.forward;
@@ -69,5 +67,39 @@ public class ProjectileAttack : TowerAttackBase
 
             projectile.Initialize(shotDirection, stats, enemyLayer);
         }
+    }
+
+    private Vector3 GetAimOffset(EnemyStats target, TowerStats stats, Vector3 origin)
+    {
+        Vector3 currentOffset = GetShotOffset(origin, target.transform.position);
+        float projectileSpeed = stats.projectileSpeed;
+        if (projectileSpeed <= 0f || !target.TryGetComponent(out EnemyPathFollower follower))
+            return currentOffset;
+
+        float maxFlightTime = Projectile.MaxTravelDistance(stats) / projectileSpeed;
+        float flightTime = Mathf.Min(currentOffset.magnitude / projectileSpeed, maxFlightTime);
+        Vector3 aimOffset = currentOffset;
+
+        // The enemy's future position changes the distance the feather must travel.
+        // Refine the estimate until both agree to within a few milliseconds.
+        for (int i = 0; i < 6; i++)
+        {
+            aimOffset = GetShotOffset(origin, follower.PredictPosition(flightTime));
+            float revisedTime = Mathf.Min(aimOffset.magnitude / projectileSpeed, maxFlightTime);
+            if (Mathf.Abs(revisedTime - flightTime) < 0.005f)
+                break;
+
+            flightTime = revisedTime;
+        }
+
+        return aimOffset;
+    }
+
+    private Vector3 GetShotOffset(Vector3 origin, Vector3 aimPoint)
+    {
+        Vector3 offset = aimPoint - origin;
+        if (flattenToGround)
+            offset.y = 0f;
+        return offset;
     }
 }

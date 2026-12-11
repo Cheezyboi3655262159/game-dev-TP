@@ -20,8 +20,11 @@ public class MeleeAttack : TowerAttackBase
         AllInRange
     }
 
+    private enum ImpactEffect { None, LionClaws, GorillaSmash, SnakeBite }
+
     [Header("Melee")]
     [SerializeField] private MeleeHitMode hitMode = MeleeHitMode.SingleTarget;
+    [SerializeField] private ImpactEffect impactEffect;
 
     [Header("Debuff: Slow")]
     [Tooltip("If ticked, every enemy hit by a swing is slowed.")]
@@ -56,11 +59,22 @@ public class MeleeAttack : TowerAttackBase
                 break;
         }
 
+        int first = tower.GetTiersBought(0);
+        int second = tower.GetTiersBought(1);
+        int tier = Mathf.Max(first, second);
+        if (impactEffect == ImpactEffect.GorillaSmash && hitList.Count > 0)
+            TowerCombatEffects.Smash(transform.position, tier);
+
         // Damage only after the list is built, because killing an enemy changes the enemy list.
         foreach (EnemyStats enemy in hitList)
         {
             if (enemy == null)
                 continue;
+
+            if (impactEffect == ImpactEffect.LionClaws)
+                TowerCombatEffects.Claws(enemy.transform.position, first, second);
+            else if (impactEffect == ImpactEffect.SnakeBite)
+                TowerCombatEffects.SnakeBite(enemy.transform.position, tier);
 
             enemy.TakeDamage(stats.damage);
 

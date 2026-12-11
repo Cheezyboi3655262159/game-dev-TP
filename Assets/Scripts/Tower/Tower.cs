@@ -28,8 +28,14 @@ public class Tower : MonoBehaviour
     [SerializeField, Min(0)] private int purchaseCost;
     [SerializeField, Min(0)] private int upgradeInvestment;
     private TowerStats currentStats;
-    private readonly System.Collections.Generic.List<CombatBuff> activeBuffs = new System.Collections.Generic.List<CombatBuff>();
-    private struct CombatBuff { public float timeLeft; public float damageMultiplier; public int pierceBonus; public float attackSpeedMultiplier; }
+    private readonly System.Collections.Generic.List<LionRally> activeRallies = new System.Collections.Generic.List<LionRally>();
+
+    private struct LionRally
+    {
+        public TowerPathAbilitySettings ability;
+        public int tier;
+        public float expiresAt;
+    }
 
     /// <summary>The stats typed in the Inspector (before upgrades).</summary>
     public TowerStats BaseStats => baseStats;
@@ -46,20 +52,26 @@ public class Tower : MonoBehaviour
         get
         {
             TowerStats result = currentStats;
-            for (int i = activeBuffs.Count - 1; i >= 0; i--)
+            LionRally strongest = default;
+            foreach (LionRally rally in activeRallies)
             {
-                CombatBuff buff = activeBuffs[i];
-                result.damage = Mathf.RoundToInt(result.damage * buff.damageMultiplier);
-                result.pierce += buff.pierceBonus;
-                result.attacksPerSecond *= buff.attackSpeedMultiplier;
+                if (rally.expiresAt > Time.time && rally.tier > strongest.tier)
+                    strongest = rally;
+            }
+
+            if (strongest.ability != null)
+            {
+                result.damage = Mathf.RoundToInt(result.damage * strongest.ability.damageMultiplier);
+                result.pierce += strongest.ability.pierceBonus;
+                result.attacksPerSecond *= strongest.ability.attackSpeedMultiplier;
             }
             return result;
         }
     }
 
-    public void ApplyTemporaryCombatBuff(float duration, float damageMultiplier, int pierceBonus, float attackSpeedMultiplier)
+    public void ApplyLionRally(TowerPathAbilitySettings ability, int tier)
     {
-        activeBuffs.Add(new CombatBuff { timeLeft = duration, damageMultiplier = damageMultiplier, pierceBonus = pierceBonus, attackSpeedMultiplier = attackSpeedMultiplier });
+        activeRallies.Add(new LionRally { ability = ability, tier = tier, expiresAt = Time.time + ability.duration });
     }
 
     /// <summary>First upgrade path (kept for compatibility with existing UI/scripts).</summary>
@@ -82,13 +94,9 @@ public class Tower : MonoBehaviour
 
     private void Update()
     {
-        for (int i = activeBuffs.Count - 1; i >= 0; i--)
-        {
-            CombatBuff buff = activeBuffs[i];
-            buff.timeLeft -= Time.deltaTime;
-            if (buff.timeLeft <= 0f) activeBuffs.RemoveAt(i);
-            else activeBuffs[i] = buff;
-        }
+        for (int i = activeRallies.Count - 1; i >= 0; i--)
+            if (activeRallies[i].expiresAt <= Time.time)
+                activeRallies.RemoveAt(i);
     }
 
     private void Awake()

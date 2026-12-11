@@ -43,7 +43,7 @@ public class Projectile : MonoBehaviour
         canHitCamo = stats.canHitCamo;
 
         // Gives up after flying a bit past the tower's range, so misses don't fly forever.
-        maxDistance = stats.range * 1.5f + 1f;
+        maxDistance = MaxTravelDistance(stats);
 
         initialized = true;
         if (flightSprite != null)
@@ -57,9 +57,11 @@ public class Projectile : MonoBehaviour
         }
     }
 
+    public static float MaxTravelDistance(TowerStats stats) => stats.range * 1.5f + 1f;
+
     private void Update()
     {
-        if (!initialized)
+        if (!initialized || Time.deltaTime <= 0f)
             return;
 
         float step = speed * Time.deltaTime;
@@ -117,6 +119,7 @@ public class Projectile : MonoBehaviour
 
     private void HitEnemy(EnemyStats enemy)
     {
+        TowerCombatEffects.FeatherImpact(flightSprite, enemy.transform.position, direction);
         alreadyHit.Add(enemy);
         pierceLeft--;
 

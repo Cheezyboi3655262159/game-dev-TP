@@ -60,18 +60,23 @@
     <Compile Include="Assets\Scripts\forAll\GameSpeedButton.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerPath.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyWaveSpawner.cs" />
+    <Compile Include="Assets\Scripts\forAll\LevelMenuView.cs" />
+    <Compile Include="Assets\Scripts\forAll\LevelMenuController.cs" />
     <Compile Include="Assets\Scripts\Tower\Tower.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerShopButton.cs" />
     <Compile Include="Assets\Scripts\Tower\FarmIncome.cs" />
     <Compile Include="Assets\Scripts\forAll\PlayerMoney.cs" />
-    <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyStats.cs" />
     <Compile Include="Assets\Scripts\Tower\MeleeAttack.cs" />
+    <Compile Include="Assets\Scripts\Tower\TowerCombatEffects.cs" />
     <Compile Include="Assets\Scripts\Tower\ProjectileAttack.cs" />
     <Compile Include="Assets\Scripts\Tower\Projectile.cs" />
     <Compile Include="Assets\Scripts\forAll\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerStats.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerAttackBase.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Resources\TowerEffectsOverlay.shader" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

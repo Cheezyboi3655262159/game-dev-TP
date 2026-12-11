@@ -50,9 +50,9 @@ MonoBehaviour:
     cost: 650
     changes: []
   tier4Ability:
-    abilityType: 0
-    abilityName: Path Ability
-    description: 
+    abilityType: 2
+    abilityName: Ground Slam
+    description: Send a damaging shockwave across the Gorilla's attack range.
     cooldown: 20
     radius: 5
     duration: 4
@@ -75,8 +75,8 @@ MonoBehaviour:
     coinRainInterval: 0.5
   tier5Ability:
     abilityType: 2
-    abilityName: Path Ability
-    description: 
+    abilityName: Quake Slam
+    description: Send a stronger shockwave that stuns enemies for longer.
     cooldown: 20
     radius: 5
     duration: 4

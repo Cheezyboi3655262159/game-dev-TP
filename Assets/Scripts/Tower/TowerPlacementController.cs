@@ -160,6 +160,8 @@ public class TowerPlacementController : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale == 0f) return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
@@ -338,8 +340,7 @@ public class TowerPlacementController : MonoBehaviour
         Color color = CanPlaceAt(floorPosition, placementNeighbors) ? PlacementAllowedColor : PlacementBlockedColor;
         placementIndicator.startColor = color;
         placementIndicator.endColor = color;
-        Vector3 placementCenter = GetVisualCenterOnGround(preview != null ? preview.transform : null, floorPosition);
-        DrawGroundRing(placementIndicator, placementCenter + Vector3.up * towerRangeGroundOffset, previewRadius);
+        DrawGroundRing(placementIndicator, floorPosition + Vector3.up * towerRangeGroundOffset, previewRadius);
     }
 
     private void SelectTowerAt(Vector2 screenPosition)
@@ -490,7 +491,7 @@ public class TowerPlacementController : MonoBehaviour
         }
         if (towerRangeIndicator == null) CreateTowerRangeIndicator();
 
-        float range = Mathf.Max(0.01f, selectedTower.CurrentStats.range);
+        float range = Mathf.Max(0f, selectedTower.CombatStats.range);
         int segments = Mathf.Max(24, towerRangeSegments);
         towerRangeIndicator.positionCount = segments;
         towerRangeIndicator.startWidth = towerRangeLineWidth;
@@ -498,27 +499,14 @@ public class TowerPlacementController : MonoBehaviour
         towerRangeIndicator.startColor = towerRangeColor;
         towerRangeIndicator.endColor = towerRangeColor;
 
-        Vector3 center = GetVisualCenterOnGround(selectedTower.transform, selectedTower.transform.position);
-        center += Vector3.up * towerRangeGroundOffset;
-        DrawGroundRing(towerRangeIndicator, center, range);
-    }
-
-    private static Vector3 GetVisualCenterOnGround(Transform root, Vector3 fallback)
-    {
-        if (root == null) return fallback;
-
-        SpriteRenderer[] sprites = root.GetComponentsInChildren<SpriteRenderer>();
-        Bounds bounds = default;
-        bool found = false;
-        foreach (SpriteRenderer sprite in sprites)
+        Vector3 center = selectedTower.transform.position;
+        if (Physics.Raycast(center + Vector3.up * 5f, Vector3.down, out RaycastHit floor, rayDistance,
+            floorLayer, QueryTriggerInteraction.Ignore))
         {
-            if (sprite == null || !sprite.enabled || sprite.sprite == null) continue;
-            if (!found) { bounds = sprite.bounds; found = true; }
-            else bounds.Encapsulate(sprite.bounds);
+            center = floor.point;
         }
-
-        if (!found) return fallback;
-        return bounds.center;
+        towerRangeIndicator.enabled = range > 0f;
+        DrawGroundRing(towerRangeIndicator, center + Vector3.up * towerRangeGroundOffset, range);
     }
 
     private static void DrawGroundRing(LineRenderer ring, Vector3 center, float radius)
@@ -651,7 +639,7 @@ public class TowerPlacementController : MonoBehaviour
         if (selectedTower == null)
             return;
 
-        TowerStats stats = selectedTower.CurrentStats;
+        TowerStats stats = selectedTower.CombatStats;
         if (towerTitleLabel != null)
             towerTitleLabel.text = selectedTower.name;
         if (towerStatsLabel != null)
@@ -882,6 +870,8 @@ public class TowerPlacementController : MonoBehaviour
         }
 
         target.position = new Vector3(point.x, point.y + bottomOffset + towerGroundLift, point.z);
+        if (target.TryGetComponent(out TowerSpriteAnimation animation))
+            animation.SetGroundCenter(point);
     }
 
     private bool IsPointerOverUi(Vector2 position)

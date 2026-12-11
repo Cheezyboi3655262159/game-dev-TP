@@ -45,17 +45,17 @@ MonoBehaviour:
       mode: 0
       value: 0.5
   - upgradeName: Pride Rally
-    description: Unlock an active buff for nearby towers.
+    description: Roar to boost other towers in attack range.
     cost: 450
     changes: []
   - upgradeName: King's Rally
-    description: Strengthen the active tower buffs.
+    description: Strengthen the roar's boost to other towers.
     cost: 650
     changes: []
   tier4Ability:
     abilityType: 1
-    abilityName: Path Ability
-    description: 
+    abilityName: Rallying Roar
+    description: Boosts damage, pierce, and attack speed of other towers in the Lion's range.
     cooldown: 20
     radius: 5
     duration: 4
@@ -78,8 +78,8 @@ MonoBehaviour:
     coinRainInterval: 0.5
   tier5Ability:
     abilityType: 1
-    abilityName: Path Ability
-    description: 
+    abilityName: King's Roar
+    description: Gives other towers in the Lion's range a stronger boost. Rally bonuses do not stack.
     cooldown: 20
     radius: 5
     duration: 4

@@ -8,6 +8,7 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
     private struct Poses
     {
         public Sprite ready;
+        public Vector2 visibleCenter;
         public Sprite windup;
         public Sprite action;
         public Sprite recovery;
@@ -29,12 +30,15 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
     [SerializeField, Min(0.1f)] private float height = 1.8f;
     [SerializeField] private float anchorHeight = -0.96f;
     [SerializeField] private bool coin;
+    [SerializeField] private bool roarOnSecondPath;
 
     private Tower tower;
     private SpriteRenderer spriteRenderer;
     private Sprite coinSprite;
     private Transform visual;
     private Transform view;
+    private Camera spriteCamera;
+    private Vector3? groundCenter;
     private float actionDuration;
     private float actionElapsed;
     private int actionStartFrame;
@@ -42,6 +46,8 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
     private bool selling;
     private bool faceLeft;
     private bool abilityAction;
+    private LineRenderer roarWave;
+    private float rallyGlowUntil;
 
     private const float SellDuration = 0.42f;
 
@@ -56,8 +62,9 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
         if (TryGetComponent(out MeshRenderer placeholder))
             placeholder.enabled = false;
 
-        if (Camera.main != null)
-            view = Camera.main.transform;
+        spriteCamera = Camera.main;
+        if (spriteCamera != null)
+            view = spriteCamera.transform;
 
         Draw();
     }
@@ -74,6 +81,17 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
     }
 
     private static bool UsesSecondPath(int first, int second) => second >= first && second > 0;
+
+    public void SetGroundCenter(Vector3 point)
+    {
+        groundCenter = point;
+        if (spriteRenderer != null) Draw();
+    }
+
+    public void PlayRallyGlow(float duration)
+    {
+        rallyGlowUntil = Time.time + duration;
+    }
 
     public void PlayAction(float duration, Vector3? target = null, bool isAbility = false)
     {
@@ -151,7 +169,8 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
 
         float progress = actionDuration > 0f ? Mathf.Clamp01(actionElapsed / actionDuration) : 1f;
         bool active = !selling && progress < 1f;
-        spriteRenderer.sprite = active ? poses.FrameAt(progress) : poses.ready;
+        bool roaring = active && abilityPath && roarOnSecondPath;
+        spriteRenderer.sprite = active && !roaring ? poses.FrameAt(progress) : poses.ready;
 
         float strike = active ? Mathf.Sin(Mathf.PI * progress) : 0f;
         spriteRenderer.flipX = faceLeft;
@@ -161,7 +180,13 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
         tall *= 1f + strike * (abilityPath ? 0.16f + second * 0.018f : -0.06f);
 
         float turn = 0f;
-        if (active && hasTierArt)
+        if (roaring)
+        {
+            float breath = Mathf.Sin(Mathf.PI * Mathf.InverseLerp(0.17f, 0.88f, progress));
+            tall = height * (1f + second * 0.035f) * (1f + 0.13f * breath);
+            turn = (faceLeft ? -1f : 1f) * 5f * breath;
+        }
+        else if (active && hasTierArt)
         {
             float direction = faceLeft ? -1f : 1f;
             if (progress < 0.18f)
@@ -182,10 +207,74 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
         float shrink = 1f - 0.68f * sale * sale;
         visual.localScale = new Vector3(width * shrink, tall * shrink, 1f);
         visual.position = transform.TransformPoint(Vector3.up * (anchorHeight + 0.55f * sale));
-        if (view != null && active)
+        CenterSpriteOnGround(poses, first, second);
+        if (view != null && active && !roaring)
             visual.position += abilityPath ? view.up * (strike * 0.18f)
                 : view.right * (strike * (faceLeft ? -0.16f : 0.16f));
         visual.Rotate(0f, 0f, turn + sale * 18f, Space.Self);
-        spriteRenderer.color = new Color(1f, 1f - 0.028f * first, 1f - 0.035f * second, 1f - sale);
+        Color tint = new Color(1f, 1f - 0.028f * first, 1f - 0.035f * second, 1f - sale);
+        float rallyRemaining = rallyGlowUntil - Time.time;
+        if (!selling && rallyRemaining > 0f)
+        {
+            float glow = rallyRemaining <= 1f && Mathf.Repeat(rallyRemaining * 4f, 1f) < 0.48f ? 0.16f : 0.68f;
+            tint = Color.Lerp(tint, new Color(1f, 0.81f, 0.34f, 1f), glow);
+        }
+        spriteRenderer.color = tint;
+        UpdateRoarWave(roaring, progress);
     }
+
+    private void CenterSpriteOnGround(Poses poses, int first, int second)
+    {
+        if (!groundCenter.HasValue || spriteCamera == null || poses.visibleCenter == Vector2.zero) return;
+
+        Sprite sprite = poses.ready;
+        Vector2 pixels = Vector2.Scale(poses.visibleCenter, sprite.rect.size) - sprite.pivot;
+        float x = pixels.x / sprite.pixelsPerUnit * height * (1f + first * 0.034f);
+        float y = pixels.y / sprite.pixelsPerUnit * height * (1f + second * 0.035f);
+        Vector3 restCenter = visual.position + visual.rotation * new Vector3(faceLeft ? -x : x, y, 0f);
+        Vector3 desired = spriteCamera.WorldToScreenPoint(groundCenter.Value);
+        desired.z = spriteCamera.WorldToScreenPoint(restCenter).z;
+        visual.position += spriteCamera.ScreenToWorldPoint(desired) - restCenter;
+    }
+
+    private void UpdateRoarWave(bool roaring, float progress)
+    {
+        bool showWave = roaring && progress >= 0.2f && progress < 0.88f;
+        if (roarWave == null && !showWave) return;
+
+        if (roarWave == null)
+        {
+            roarWave = new GameObject("Roar Wave").AddComponent<LineRenderer>();
+            roarWave.transform.SetParent(visual, false);
+            roarWave.useWorldSpace = false;
+            roarWave.alignment = LineAlignment.TransformZ;
+            roarWave.positionCount = 13;
+            roarWave.startWidth = 0.035f * TowerCombatEffects.VisualScale;
+            roarWave.endWidth = roarWave.startWidth;
+            roarWave.sortingOrder = spriteRenderer.sortingOrder + 1;
+            roarWave.sharedMaterial = TowerCombatEffects.OverlayMaterial;
+        }
+
+        roarWave.enabled = showWave;
+        if (!showWave) return;
+
+        float pulse = Mathf.Repeat((progress - 0.2f) / 0.34f, 1f);
+        float direction = faceLeft ? -1f : 1f;
+        Sprite sprite = spriteRenderer.sprite;
+        float mouthX = (sprite.rect.width * 0.85f - sprite.pivot.x) / sprite.pixelsPerUnit;
+        float mouthY = (sprite.rect.height * 0.40f - sprite.pivot.y) / sprite.pixelsPerUnit;
+        float radius = Mathf.Lerp(0.035f, abilityAction ? 0.36f : 0.27f, pulse) * TowerCombatEffects.VisualScale;
+        Color waveColor = new Color(1f, 0.78f, 0.32f, 1f - pulse);
+        roarWave.startColor = waveColor;
+        roarWave.endColor = waveColor;
+
+        for (int i = 0; i < roarWave.positionCount; i++)
+        {
+            float angle = Mathf.Lerp(-0.9f, 0.9f, (float)i / (roarWave.positionCount - 1));
+            roarWave.SetPosition(i, new Vector3(
+                direction * (mouthX + Mathf.Cos(angle) * radius),
+                mouthY + Mathf.Sin(angle) * radius, 0f));
+        }
+    }
+
 }

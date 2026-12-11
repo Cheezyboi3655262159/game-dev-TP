@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Splines;
 
 [RequireComponent(typeof(Tower))]
 public class TowerAbilityRuntime : MonoBehaviour
@@ -23,13 +24,16 @@ public class TowerAbilityRuntime : MonoBehaviour
     public bool Use(int pathIndex, Vector3 targetPosition)
     {
         TowerPathAbilitySettings a = GetAbility(pathIndex);
-        if (a == null || !CanUse(pathIndex)) return false;
+        if (a == null || !CanUse(pathIndex) || Time.timeScale <= 0f) return false;
+        int tier = Tower.GetTiersBought(pathIndex);
         switch (a.abilityType)
         {
-            case TowerPathAbilityType.LionRally: LionRally(a); break;
-            case TowerPathAbilityType.GorillaGroundSlam: GroundSlam(a); break;
-            case TowerPathAbilityType.EagleAirstrike: Airstrike(a, targetPosition); break;
-            case TowerPathAbilityType.SnakePoisonCloud: PoisonCloud(a); break;
+            case TowerPathAbilityType.LionRally: LionRally(a, tier); break;
+            case TowerPathAbilityType.GorillaGroundSlam: GroundSlam(a, tier); break;
+            case TowerPathAbilityType.EagleAirstrike: Airstrike(a, targetPosition, tier); break;
+            case TowerPathAbilityType.SnakePoisonCloud:
+                if (!PoisonCloud(a, tier)) return false;
+                break;
             case TowerPathAbilityType.HabitatCoinBurst: CoinBurst(a); break;
             default: return false;
         }
@@ -45,29 +49,135 @@ public class TowerAbilityRuntime : MonoBehaviour
         return a != null && a.abilityType == TowerPathAbilityType.EagleAirstrike ? Tower.CombatStats.range * a.rangeMultiplier : 0f;
     }
 
-    private void LionRally(TowerPathAbilitySettings a)
+    private void LionRally(TowerPathAbilitySettings ability, int tier)
     {
+        Tower source = Tower;
+        float range = source.CurrentStats.range;
+        TowerCombatEffects.Rally(source.transform.position, range, ability.duration);
+        if (TryGetComponent(out TowerSpriteAnimation visual))
+            visual.PlayRallyGlow(ability.duration);
+
         foreach (Tower ally in FindObjectsByType<Tower>(FindObjectsSortMode.None))
-            if (ally != null && ally.isActiveAndEnabled && FlatDistance(Tower.transform.position, ally.transform.position) <= a.radius)
-                ally.ApplyTemporaryCombatBuff(a.duration, a.damageMultiplier, a.pierceBonus, a.attackSpeedMultiplier);
+        {
+            if (ally == source || !ally.isActiveAndEnabled) continue;
+            if (FlatDistance(source.transform.position, ally.transform.position) <= range)
+                ally.ApplyLionRally(ability, tier);
+        }
     }
-    private void GroundSlam(TowerPathAbilitySettings a)
+    private void GroundSlam(TowerPathAbilitySettings ability, int tier)
+    {
+        Vector3 center = TowerCombatEffects.GroundAt(Tower.transform.position);
+        float radius = Tower.CurrentStats.range;
+        float travelTime = tier >= 5 ? 0.65f : 0.5f;
+        TowerCombatEffects.Shockwave(center, radius, travelTime, tier);
+        StartCoroutine(PropagateShockwave(center, radius, travelTime, ability));
+    }
+
+    private IEnumerator PropagateShockwave(Vector3 center, float range, float travelTime, TowerPathAbilitySettings ability)
+    {
+        var hit = new HashSet<EnemyStats>();
+        float elapsed = 0f;
+        float previousRadius = 0f;
+        while (true)
+        {
+            float radius = range * Mathf.Clamp01(elapsed / travelTime);
+            for (int i = EnemyStats.Active.Count - 1; i >= 0; i--)
+            {
+                if (i >= EnemyStats.Active.Count) continue;
+                EnemyStats enemy = EnemyStats.Active[i];
+                if (enemy == null || enemy.IsDead) continue;
+
+                float distance = FlatDistance(center, enemy.transform.position);
+                if (distance + enemy.BodyRadius < previousRadius || distance - enemy.BodyRadius > radius || !hit.Add(enemy))
+                    continue;
+
+                enemy.TakeDamage(ability.damage);
+                if (!enemy.IsDead) enemy.ApplyStun(ability.stunDuration);
+            }
+
+            if (elapsed >= travelTime) yield break;
+            previousRadius = radius;
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+    }
+
+    private void Airstrike(TowerPathAbilitySettings ability, Vector3 center, int tier)
+    {
+        int count = tier >= 5 ? 5 : 2;
+        Camera view = Camera.main;
+        Vector3 screenRight = view != null ? view.transform.right : Vector3.right;
+        Vector3 groundRight = Vector3.ProjectOnPlane(screenRight, Vector3.up).normalized;
+        if (groundRight.sqrMagnitude < 0.001f) groundRight = Vector3.right;
+        float sweepWidth = Mathf.Min(ability.radius * 0.95f, 6f);
+
+        for (int i = 0; i < count; i++)
+        {
+            float offset = Mathf.Lerp(-sweepWidth * 0.5f, sweepWidth * 0.5f, i / (float)(count - 1));
+            Vector3 impact = TowerCombatEffects.GroundAt(center + groundRight * offset);
+            int damage = ability.damage / count + (i < ability.damage % count ? 1 : 0);
+            TowerCombatEffects.DropEgg(impact, i * 0.13f, () => DamageAirstrikeArea(center, ability.radius, damage));
+        }
+    }
+
+    private static void DamageAirstrikeArea(Vector3 center, float radius, int damage)
     {
         foreach (EnemyStats enemy in EnemyStats.Active.ToArray())
-            if (enemy != null && FlatDistance(Tower.transform.position, enemy.transform.position) <= a.radius + enemy.BodyRadius)
-            { enemy.TakeDamage(a.damage); if (!enemy.IsDead) enemy.ApplyStun(a.stunDuration); }
+            if (enemy != null && FlatDistance(center, enemy.transform.position) <= radius + enemy.BodyRadius)
+                enemy.TakeDamage(damage);
     }
-    private void Airstrike(TowerPathAbilitySettings a, Vector3 point)
+
+    private bool PoisonCloud(TowerPathAbilitySettings ability, int tier)
     {
-        foreach (EnemyStats enemy in EnemyStats.Active.ToArray())
-            if (enemy != null && FlatDistance(point, enemy.transform.position) <= a.radius + enemy.BodyRadius) enemy.TakeDamage(a.damage);
+        if (!TryFindNearestLanePoint(Tower.transform.position, out Vector3 lanePoint)) return false;
+
+        Vector3 center = TowerCombatEffects.GroundAt(lanePoint);
+        TowerCombatEffects.PoisonCloud(center, ability.radius, ability.duration, tier, Tower);
+        StartCoroutine(CloudRoutine(center, ability));
+        return true;
     }
-    private void PoisonCloud(TowerPathAbilitySettings a)
+
+    private static bool TryFindNearestLanePoint(Vector3 origin, out Vector3 center)
     {
-        EnemyStats nearest = null; float nearestDistance = float.PositiveInfinity;
+        const int samples = 96;
+        center = origin;
+        float nearest = float.PositiveInfinity;
+        foreach (EnemyWaveSpawner spawner in FindObjectsByType<EnemyWaveSpawner>(FindObjectsSortMode.None))
+        {
+            SplineContainer path = spawner.EnemyPath;
+            if (path == null || path.Spline == null || path.Spline.Count < 2) continue;
+
+            Vector3 previous = path.transform.TransformPoint(SplineUtility.EvaluatePosition(path.Spline, 0f));
+            for (int i = 1; i <= samples; i++)
+            {
+                Vector3 next = path.transform.TransformPoint(SplineUtility.EvaluatePosition(path.Spline, i / (float)samples));
+                Vector2 segment = new Vector2(next.x - previous.x, next.z - previous.z);
+                Vector2 offset = new Vector2(origin.x - previous.x, origin.z - previous.z);
+                float fraction = segment.sqrMagnitude > 0f
+                    ? Mathf.Clamp01(Vector2.Dot(offset, segment) / segment.sqrMagnitude)
+                    : 0f;
+                Vector3 point = Vector3.Lerp(previous, next, fraction);
+                float distance = FlatDistance(origin, point);
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    center = point;
+                }
+                previous = next;
+            }
+        }
+
+        if (nearest < float.PositiveInfinity) return true;
+
         foreach (EnemyStats enemy in EnemyStats.Active)
-        { if (enemy == null) continue; float d = FlatDistance(Tower.transform.position, enemy.transform.position); if (d < nearestDistance) { nearest = enemy; nearestDistance = d; } }
-        if (nearest != null) StartCoroutine(CloudRoutine(nearest.transform.position, a));
+        {
+            if (enemy == null) continue;
+            float distance = FlatDistance(origin, enemy.transform.position);
+            if (distance >= nearest) continue;
+            nearest = distance;
+            center = enemy.transform.position;
+        }
+        return nearest < float.PositiveInfinity;
     }
     private IEnumerator CloudRoutine(Vector3 center, TowerPathAbilitySettings a)
     {

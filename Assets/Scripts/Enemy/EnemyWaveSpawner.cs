@@ -41,6 +41,7 @@ public class EnemyWaveSpawner : MonoBehaviour
 
     private Coroutine waveRoutine;
     private Coroutine spawnRoutine;
+    private bool waveSpawningFinished;
     private int currentWaveIndex = -1;
     private float timerRemaining;
     private float currentCountdownDuration;
@@ -51,6 +52,8 @@ public class EnemyWaveSpawner : MonoBehaviour
     public int CurrentWave => isPreparing ? 0 : currentWaveIndex < 0 ? 0 : Mathf.Min(currentWaveIndex + 1, TotalWaves);
     public int TotalWaves => waves != null ? waves.Count : 0;
     public float TimerRemaining => timerRemaining;
+    public SplineContainer EnemyPath => path;
+    public bool HasFinishedWaves { get; private set; }
 
     private void OnEnable()
     {
@@ -88,7 +91,7 @@ public class EnemyWaveSpawner : MonoBehaviour
     /// <summary>Starts the setup countdown and configured waves. Can also be wired to a UI button.</summary>
     public void StartWaves()
     {
-        if (waveRoutine == null && isActiveAndEnabled)
+        if (waveRoutine == null && isActiveAndEnabled && !HasFinishedWaves)
             waveRoutine = StartCoroutine(RunWaves());
     }
 
@@ -101,7 +104,8 @@ public class EnemyWaveSpawner : MonoBehaviour
 
     private bool CanSkipCurrentWave()
     {
-        if (waveRoutine == null || isPreparing || currentWaveIndex < 0 || currentWaveIndex >= waves.Count)
+        if (Time.timeScale == 0f || waveRoutine == null || isPreparing || timerRemaining <= 0f ||
+            currentWaveIndex < 0 || currentWaveIndex >= waves.Count)
             return false;
 
         float elapsed = currentCountdownDuration - timerRemaining;
@@ -118,19 +122,31 @@ public class EnemyWaveSpawner : MonoBehaviour
         {
             Wave wave = waves[currentWaveIndex];
             if (wave != null)
+            {
+                waveSpawningFinished = false;
                 spawnRoutine = StartCoroutine(SpawnWave(wave));
+            }
 
             float duration = wave != null ? wave.duration : 1f;
             yield return RunCountdown(duration);
 
             if (spawnRoutine != null)
             {
-                StopCoroutine(spawnRoutine);
+                if (currentWaveIndex == waves.Count - 1)
+                {
+                    while (!waveSpawningFinished)
+                        yield return null;
+                }
+                else
+                {
+                    StopCoroutine(spawnRoutine);
+                }
                 spawnRoutine = null;
             }
         }
 
         currentWaveIndex = waves.Count;
+        HasFinishedWaves = true;
         timerRemaining = 0f;
         RefreshWaveUI(true);
         waveRoutine = null;
@@ -173,6 +189,8 @@ public class EnemyWaveSpawner : MonoBehaviour
             if (groupIndex < wave.enemies.Count - 1 && delayBetweenGroups > 0f)
                 yield return new WaitForSeconds(delayBetweenGroups);
         }
+
+        waveSpawningFinished = true;
     }
 
     private void RefreshWaveUI(bool force)

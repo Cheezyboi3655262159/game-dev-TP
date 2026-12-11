@@ -51,8 +51,8 @@ MonoBehaviour:
     changes: []
   tier4Ability:
     abilityType: 3
-    abilityName: Path Ability
-    description: 
+    abilityName: Egg Drop
+    description: Drop two eggs in a left to right sweep.
     cooldown: 20
     radius: 5
     duration: 2
@@ -75,8 +75,8 @@ MonoBehaviour:
     coinRainInterval: 0.5
   tier5Ability:
     abilityType: 3
-    abilityName: Path Ability
-    description: 
+    abilityName: Egg Barrage
+    description: Drop five eggs in a left to right sweep over a wider area.
     cooldown: 20
     radius: 8
     duration: 5

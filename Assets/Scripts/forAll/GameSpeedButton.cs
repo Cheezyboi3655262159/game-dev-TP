@@ -16,6 +16,7 @@ public sealed class GameSpeedButton : MonoBehaviour
 
     public void ToggleSpeed()
     {
+        if (Time.timeScale == 0f) return;
         SetSpeed(!isFast);
     }
 

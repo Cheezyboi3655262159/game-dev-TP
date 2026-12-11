@@ -55,7 +55,7 @@ public class CurrencyPickup : MonoBehaviour
 
     private void Update()
     {
-        if (collected)
+        if (collected || Time.timeScale == 0f)
             return;
 
         age += Time.deltaTime;

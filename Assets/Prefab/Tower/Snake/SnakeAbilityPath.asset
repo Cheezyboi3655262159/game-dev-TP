@@ -48,8 +48,8 @@ MonoBehaviour:
     changes: []
   tier4Ability:
     abilityType: 4
-    abilityName: Path Ability
-    description: 
+    abilityName: Venom Cloud
+    description: Poison, slow, and weaken enemies on the nearest lane.
     cooldown: 20
     radius: 5
     duration: 4
@@ -72,18 +72,18 @@ MonoBehaviour:
     coinRainInterval: 0.5
   tier5Ability:
     abilityType: 4
-    abilityName: Path Ability
-    description: 
+    abilityName: Toxic Miasma
+    description: Spread a larger and denser cloud that lasts longer.
     cooldown: 20
-    radius: 5
-    duration: 4
+    radius: 6.5
+    duration: 5.5
     pulseInterval: 0.5
     damage: 20
     stunDuration: 1.5
     damageTakenMultiplier: 1.5
     dotDamagePerTick: 10
     dotTickInterval: 0.3
-    slowMultiplier: 0.7
+    slowMultiplier: 0.4
     slowDuration: 5
     damageMultiplier: 1.25
     pierceBonus: 1

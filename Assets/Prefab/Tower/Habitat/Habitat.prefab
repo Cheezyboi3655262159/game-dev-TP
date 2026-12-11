@@ -207,58 +207,71 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerSpriteAnimation
   baseForm:
     ready: {fileID: 21300000, guid: 91a6ab9c914956848403022cada36be6, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3516}
     windup: {fileID: 21300000, guid: 5b9bc6ccd9295767859a351783c1cc03, type: 3}
     action: {fileID: 21300000, guid: 066fa6f91fb056b8a2a6360e8fe8c06d, type: 3}
     recovery: {fileID: 21300000, guid: a81f3064e3465048b69da715278e7c56, type: 3}
   pathOne:
     ready: {fileID: 21300000, guid: 5174619bb60753b0a257faa11e79aba6, type: 3}
+    visibleCenter: {x: 0.4961, y: 0.3516}
     windup: {fileID: 21300000, guid: f8edccd3a0895767a5e5cdb57f9138ec, type: 3}
     action: {fileID: 21300000, guid: 90b4a399daef515e8d1874807a1d4217, type: 3}
     recovery: {fileID: 21300000, guid: 483035d23c205e1f9e5d99a17f1f5fc3, type: 3}
   pathTwo:
     ready: {fileID: 21300000, guid: e5e26cada80056518ea3e67220236a39, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3516}
     windup: {fileID: 21300000, guid: 954ee61582ef5d1bb7ad7e00e9a33907, type: 3}
     action: {fileID: 21300000, guid: f4bee41dbd3850e093b49abcc2c60b28, type: 3}
     recovery: {fileID: 21300000, guid: 9227c4c91c205032a385f38efe8496e6, type: 3}
   pathOneTiers:
   - ready: {fileID: 21300000, guid: fad9d309515e549694bca4b788f27f2c, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3750}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 3f2a5d07723a5c92929154a69511b44a, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: 34e8bd95406f5968889f0ee6f7390318, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3750}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 1b2271f9b67e52769c3ef1a110e0b62e, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: 6e639cb5fb36564eaddcd85db9a3faef, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3750}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 31a005701ce35edca07d1308c1a0d08d, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: a0af10ba987b5e2db467f2c1612a99d6, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3750}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 9121157725a15bd59e4af04461d13c8c, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: c6b1b54780ad595394c08eadbcd8c09a, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3750}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 73ab779c0d915c819f1db70d9c792caa, type: 3}
     recovery: {fileID: 0}
   pathTwoTiers:
   - ready: {fileID: 21300000, guid: f49880dc7a6b5478b5ffda9d0132d3af, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3516}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 665cb35e7f6f5f8a9cfb748ab1562c41, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: e83f9b4fbc9c57c5869d876292b8a443, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3516}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 9e53cc3f80145af0bde635c4c2cc2442, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: 198c06ff19255de7926e612f7dba8952, type: 3}
+    visibleCenter: {x: 0.4990, y: 0.3662}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 61fe161de8815b58bbfcd887527b0b43, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: 8484d40d5baa5930b3794328f3150126, type: 3}
+    visibleCenter: {x: 0.5020, y: 0.4043}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: bb0e9add457251b1a5946cf56806b7dd, type: 3}
     recovery: {fileID: 0}
   - ready: {fileID: 21300000, guid: 1eae9246699e564d8336f7f80192156f, type: 3}
+    visibleCenter: {x: 0.4902, y: 0.4717}
     windup: {fileID: 0}
     action: {fileID: 21300000, guid: 64c160a3219b556b9c3ddb22ab87ebf8, type: 3}
     recovery: {fileID: 0}
