@@ -49,6 +49,7 @@ public class FarmIncome : MonoBehaviour
     [SerializeField] private bool logPayouts = false;
 
     private Tower tower;
+    private TowerSpriteAnimation spriteAnimation;
     private float timer;
     private bool warnedMissingMoney;
     private bool warnedMissingPrefab;
@@ -57,6 +58,7 @@ public class FarmIncome : MonoBehaviour
     private void Awake()
     {
         tower = GetComponent<Tower>();
+        spriteAnimation = GetComponent<TowerSpriteAnimation>();
 
         if (dropPoint == null)
             dropPoint = transform;
@@ -94,6 +96,7 @@ public class FarmIncome : MonoBehaviour
 
     private void Pay(int amount)
     {
+        spriteAnimation?.PlayAction(0.5f);
         if (dropCurrency && pickupPrefab != null)
         {
             DropPickup(amount);
@@ -119,6 +122,7 @@ public class FarmIncome : MonoBehaviour
     public void DropBonusCoins(int count, int valuePerCoin)
     {
         if (count <= 0) return;
+        spriteAnimation?.PlayAction(0.5f);
         if (!dropCurrency || pickupPrefab == null)
         {
             PayDirectly(count * valuePerCoin);
@@ -132,10 +136,7 @@ public class FarmIncome : MonoBehaviour
             float distance = Random.Range(minScatterDistance, Mathf.Max(minScatterDistance, maxScatterDistance));
             Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
             Vector3 land = new Vector3(start.x + offset.x, start.y + landHeightOffset, start.z + offset.y);
-            GameObject instance = Instantiate(pickupPrefab, start, Quaternion.identity);
-            CurrencyPickup pickup = instance.GetComponent<CurrencyPickup>();
-            if (pickup == null) pickup = instance.AddComponent<CurrencyPickup>();
-            pickup.Initialize(valuePerCoin, land);
+            SpawnPickup(start, land, valuePerCoin);
         }
     }
     private void DropPickup(int amount)
@@ -154,13 +155,21 @@ public class FarmIncome : MonoBehaviour
             Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
             Vector3 land = new Vector3(start.x + offset.x, start.y + landHeightOffset, start.z + offset.y);
 
-            GameObject instance = Instantiate(pickupPrefab, start, Quaternion.identity);
-            CurrencyPickup pickup = instance.GetComponent<CurrencyPickup>();
-            if (pickup == null)
-                pickup = instance.AddComponent<CurrencyPickup>();
-
-            pickup.Initialize(baseValue + (i < remainder ? 1 : 0), land);
+            SpawnPickup(start, land, baseValue + (i < remainder ? 1 : 0));
         }
+    }
+
+    private void SpawnPickup(Vector3 start, Vector3 land, int value)
+    {
+        GameObject instance = Instantiate(pickupPrefab, start, Quaternion.identity);
+        if (instance.TryGetComponent(out TowerSpriteAnimation pickupVisual))
+            pickupVisual.SetCoinPath(tower);
+
+        CurrencyPickup pickup = instance.GetComponent<CurrencyPickup>();
+        if (pickup == null)
+            pickup = instance.AddComponent<CurrencyPickup>();
+
+        pickup.Initialize(value, land);
     }
 
     private void PayDirectly(int amount)

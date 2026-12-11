@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>Desktop shop and mouse placement controls for the tower defense level.</summary>
+/// <summary>Shop, pointer placement, and tower selection controls for the tower defense level.</summary>
 public class TowerPlacementController : MonoBehaviour
 {
     [Serializable]
@@ -25,6 +26,7 @@ public class TowerPlacementController : MonoBehaviour
     [SerializeField] private Text statusLabel;
     [SerializeField] private GameObject shopPanel;
     [SerializeField] private GameObject towerInfoPanel;
+    [SerializeField, Range(0f, 1f)] private float towerInfoPanelOpacity = 0.62f;
     [SerializeField] private Text towerTitleLabel;
     [SerializeField] private Text towerStatsLabel;
     [SerializeField] private Text pathOneTitleLabel;
@@ -36,13 +38,33 @@ public class TowerPlacementController : MonoBehaviour
     [SerializeField] private Button sellTowerButton;
     [SerializeField, Range(0f, 1f)] private float sellRefundPercent = 0.5f;
 
+    [Header("Hotkeys")]
+    [SerializeField] private Key tower1Hotkey = Key.Digit1;
+    [SerializeField] private Key tower2Hotkey = Key.Digit2;
+    [SerializeField] private Key tower3Hotkey = Key.Digit3;
+    [SerializeField] private Key tower4Hotkey = Key.Digit4;
+    [SerializeField] private Key tower5Hotkey = Key.Digit5;
+    [SerializeField] private Key tower6Hotkey = Key.Digit6;
+    [SerializeField] private Key tower7Hotkey = Key.Digit7;
+    [SerializeField] private Key tower8Hotkey = Key.Digit8;
+    [SerializeField] private Key tower9Hotkey = Key.Digit9;
+    [SerializeField] private Key tower10Hotkey = Key.Digit0;
+    [SerializeField] private Key sellTowerHotkey = Key.S;
+    [SerializeField] private Key cancelPlacementHotkey = Key.Escape;
+
     [Header("In-game Tower Range Display")]
     [SerializeField] private Color towerRangeColor = new Color(0.25f, 0.9f, 1f, 0.95f);
     [SerializeField, Min(0.01f)] private float towerRangeLineWidth = 0.08f;
     [SerializeField, Range(24, 160)] private int towerRangeSegments = 96;
     [SerializeField] private float towerRangeGroundOffset = 0.08f;
+    [SerializeField, Min(0f)] private float towerGroundLift = 0.05f;
 
+    private readonly List<RaycastResult> pointerUiHits = new();
     private GameObject preview;
+    private Tower[] placementNeighbors;
+    private float previewRadius;
+    private LineRenderer placementIndicator;
+    private Material placementMaterial;
     private ShopItem selectedItem;
     private Tower selectedTower;
     private Renderer[] highlightedRenderers;
@@ -52,21 +74,34 @@ public class TowerPlacementController : MonoBehaviour
     private static readonly Color SelectedTowerColor = new Color(1f, 0.72f, 0.18f, 1f);
     private bool hasFloorPosition;
     private Vector3 floorPosition;
-    private string message = "Drag a tower button to place it. Click any placed tower to view its stats and paths.";
+    private string message = "Press a number key or shop slot to preview a tower. Click the field to place it.";
     private int eagleTargetingPath = -1;
     private LineRenderer aoePreview;
     private LineRenderer towerRangeIndicator;
     private Material towerRangeMaterial;
+    private static readonly Color PlacementAllowedColor = new Color(0.33f, 0.95f, 0.40f);
+    private static readonly Color PlacementBlockedColor = new Color(1f, 0.28f, 0.25f);
 
     private void Start()
     {
         FindTowerInfoPanelIfMissing();
+        ApplyTowerInfoPanelOpacity();
         if (towerInfoPanel != null) EnsureSellTowerButton(towerInfoPanel.transform);
         if (shopPanel != null) shopPanel.SetActive(towerInfoPanel == null || !towerInfoPanel.activeSelf);
         if (PlayerMoney.Instance != null)
             PlayerMoney.Instance.OnMoneyChanged += UpdateCashLabel;
         UpdateCashLabel(PlayerMoney.Instance != null ? PlayerMoney.Instance.Money : 0);
         SetMessage(message);
+    }
+
+    private void ApplyTowerInfoPanelOpacity()
+    {
+        if (towerInfoPanel == null) return;
+        Image panelImage = towerInfoPanel.GetComponent<Image>();
+        if (panelImage == null) return;
+        Color panelColor = panelImage.color;
+        panelColor.a = towerInfoPanelOpacity;
+        panelImage.color = panelColor;
     }
 
     private void FindTowerInfoPanelIfMissing()
@@ -109,6 +144,7 @@ public class TowerPlacementController : MonoBehaviour
     {
         if (PlayerMoney.Instance != null)
             PlayerMoney.Instance.OnMoneyChanged -= UpdateCashLabel;
+        CancelPlacement();
         RestoreTowerHighlight();
         DestroyTowerRangeIndicator();
         HideAbilityButtons();
@@ -124,11 +160,33 @@ public class TowerPlacementController : MonoBehaviour
 
     private void Update()
     {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            for (int i = 0; towers != null && i < towers.Length; i++)
+            {
+                if (WasKeyPressed(keyboard, GetTowerHotkey(i)))
+                {
+                    StartPlacementByIndex(i);
+                    break;
+                }
+            }
+
+            if (selectedTower != null && WasKeyPressed(keyboard, sellTowerHotkey))
+                SellSelectedTower();
+        }
+
         Mouse mouse = Mouse.current;
-        if (mouse == null)
+        var touch = Touchscreen.current?.primaryTouch;
+        bool useTouch = touch != null && (touch.press.isPressed ||
+            touch.press.wasPressedThisFrame || touch.press.wasReleasedThisFrame);
+        if (!useTouch && mouse == null)
             return;
 
-        Vector2 screenPosition = mouse.position.ReadValue();
+        Vector2 screenPosition = useTouch ? touch.position.ReadValue() : mouse.position.ReadValue();
+        bool pressed = useTouch ? touch.press.wasPressedThisFrame : mouse.leftButton.wasPressedThisFrame;
+        bool cancelledTouch = useTouch && touch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled;
+        bool rightClick = !useTouch && mouse.rightButton.wasPressedThisFrame;
         hasFloorPosition = TryGetFloorPosition(screenPosition, out floorPosition);
         UpdateTowerRangeIndicator();
 
@@ -137,18 +195,18 @@ public class TowerPlacementController : MonoBehaviour
         if (eagleTargetingPath >= 0)
         {
             UpdateAirstrikePreview();
-            if (mouse.rightButton.wasPressedThisFrame || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)) CancelAbilityTargeting();
-            else if (mouse.leftButton.wasPressedThisFrame && hasFloorPosition && !IsPointerOverShop()) ConfirmAirstrikeTarget();
+            if (rightClick || cancelledTouch || (keyboard != null && WasKeyPressed(keyboard, cancelPlacementHotkey))) CancelAbilityTargeting();
+            else if (pressed && hasFloorPosition && !IsPointerOverUi(screenPosition)) ConfirmAirstrikeTarget();
             return;
         }
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (keyboard != null && WasKeyPressed(keyboard, cancelPlacementHotkey))
         {
             CancelPlacement();
             SetMessage("Placement cancelled.");
         }
 
-        if (mouse.rightButton.wasPressedThisFrame)
+        if (rightClick || cancelledTouch)
         {
             CancelPlacement();
             CloseTowerInfo();
@@ -159,19 +217,20 @@ public class TowerPlacementController : MonoBehaviour
         {
             if (hasFloorPosition)
                 MoveToFloor(preview.transform, floorPosition);
+            UpdatePlacementIndicator();
 
-            if (mouse.leftButton.wasReleasedThisFrame)
+            if (pressed)
             {
-                if (!IsPointerOverShop())
+                if (hasFloorPosition && !IsPointerOverUi(screenPosition))
                     PlaceSelectedTower();
-                else
-                    CancelPlacement();
+                else if (!IsPointerOverUi(screenPosition))
+                    SetMessage("Move the preview onto the field before placing it.");
             }
 
             return;
         }
 
-        if (mouse.leftButton.wasPressedThisFrame && !IsPointerOverShop())
+        if (pressed && !cancelledTouch && !IsPointerOverUi(screenPosition))
             SelectTowerAt(screenPosition);
     }
 
@@ -186,9 +245,15 @@ public class TowerPlacementController : MonoBehaviour
         }
 
         selectedItem = item;
+        previewRadius = item.prefab.TryGetComponent(out Tower tower) ? tower.PlacementRadius : 0f;
+        placementNeighbors = FindObjectsByType<Tower>(FindObjectsSortMode.None);
         preview = Instantiate(item.prefab);
+        placementIndicator = CreateGroundRing("Placement Radius", out placementMaterial);
+        placementIndicator.enabled = false;
         preview.name = $"{item.prefab.name} (Placement Preview)";
-        SetMessage("Release over the field to place • Esc or right-click to cancel.");
+        if (selectedTower != null)
+            CloseTowerInfo();
+        SetMessage("Click the field to place • Esc or right-click cancels • S sells the selected tower.");
         foreach (Behaviour behaviour in preview.GetComponentsInChildren<Behaviour>())
         {
             behaviour.enabled = false;
@@ -198,10 +263,40 @@ public class TowerPlacementController : MonoBehaviour
             collider.enabled = false;
     }
 
+    private Key GetTowerHotkey(int index)
+    {
+        switch (index)
+        {
+            case 0: return tower1Hotkey;
+            case 1: return tower2Hotkey;
+            case 2: return tower3Hotkey;
+            case 3: return tower4Hotkey;
+            case 4: return tower5Hotkey;
+            case 5: return tower6Hotkey;
+            case 6: return tower7Hotkey;
+            case 7: return tower8Hotkey;
+            case 8: return tower9Hotkey;
+            case 9: return tower10Hotkey;
+            default: return Key.None;
+        }
+    }
+
+    private static bool WasKeyPressed(Keyboard keyboard, Key key)
+    {
+        return keyboard != null && key != Key.None && keyboard[key].wasPressedThisFrame;
+    }
+
     private void PlaceSelectedTower()
     {
         if (selectedItem == null || !hasFloorPosition)
             return;
+
+        if (!CanPlaceAt(floorPosition, FindObjectsByType<Tower>(FindObjectsSortMode.None)))
+        {
+            SetMessage("Too close to another tower.");
+            CancelPlacement();
+            return;
+        }
 
         if (PlayerMoney.Instance != null && !PlayerMoney.Instance.TrySpend(selectedItem.cost))
         {
@@ -212,6 +307,7 @@ public class TowerPlacementController : MonoBehaviour
         }
 
         GameObject placed = Instantiate(selectedItem.prefab);
+        placed.name = GetDisplayName(selectedItem);
         Tower placedTower = placed.GetComponent<Tower>();
         if (placedTower != null) placedTower.RegisterPurchaseCost(selectedItem.cost);
         MoveToFloor(placed.transform, floorPosition);
@@ -220,24 +316,84 @@ public class TowerPlacementController : MonoBehaviour
         CancelPlacement();
     }
 
+    private bool CanPlaceAt(Vector3 position, Tower[] neighbors)
+    {
+        foreach (Tower tower in neighbors)
+        {
+            if (!IsSelectableTower(tower)) continue;
+            float separation = previewRadius + tower.PlacementRadius;
+            float dx = tower.transform.position.x - position.x;
+            float dz = tower.transform.position.z - position.z;
+            if (dx * dx + dz * dz < separation * separation)
+                return false;
+        }
+        return true;
+    }
+
+    private void UpdatePlacementIndicator()
+    {
+        placementIndicator.enabled = hasFloorPosition;
+        if (!hasFloorPosition) return;
+
+        Color color = CanPlaceAt(floorPosition, placementNeighbors) ? PlacementAllowedColor : PlacementBlockedColor;
+        placementIndicator.startColor = color;
+        placementIndicator.endColor = color;
+        Vector3 placementCenter = GetVisualCenterOnGround(preview != null ? preview.transform : null, floorPosition);
+        DrawGroundRing(placementIndicator, placementCenter + Vector3.up * towerRangeGroundOffset, previewRadius);
+    }
+
     private void SelectTowerAt(Vector2 screenPosition)
     {
-        Ray ray = Camera.main != null ? Camera.main.ScreenPointToRay(screenPosition) : default;
+        Camera camera = Camera.main;
+        if (camera == null) return;
+
+        Ray ray = camera.ScreenPointToRay(screenPosition);
         int mask = floorLayer.value | towerLayer.value;
-        if (!Physics.Raycast(ray, out RaycastHit hit, rayDistance, mask, QueryTriggerInteraction.Ignore))
-        {
-            CloseTowerInfo();
-            return;
-        }
+        bool hitScene = Physics.Raycast(ray, out RaycastHit hit, rayDistance, mask, QueryTriggerInteraction.Ignore);
+        Tower tower = hitScene ? hit.collider.GetComponentInParent<Tower>() : null;
+        if (!IsSelectableTower(tower))
+            tower = FindTowerSpriteAt(ray, hitScene ? hit.distance : rayDistance);
 
-        Tower tower = hit.collider.GetComponentInParent<Tower>();
-        if (tower == null || (towerLayer.value & (1 << tower.gameObject.layer)) == 0)
-        {
+        if (tower != null)
+            ShowTowerInfo(tower);
+        else
             CloseTowerInfo();
-            return;
-        }
+    }
 
-        ShowTowerInfo(tower);
+    private bool IsSelectableTower(Tower tower)
+    {
+        return tower != null && tower.isActiveAndEnabled &&
+            (towerLayer.value & (1 << tower.gameObject.layer)) != 0;
+    }
+
+    private Tower FindTowerSpriteAt(Ray ray, float maxDistance)
+    {
+        Tower best = null;
+        float bestDistance = float.PositiveInfinity;
+        foreach (Tower tower in FindObjectsByType<Tower>(FindObjectsSortMode.None))
+        {
+            if (!IsSelectableTower(tower)) continue;
+            SpriteRenderer sprite = tower.GetComponentInChildren<SpriteRenderer>();
+            if (sprite == null || !sprite.enabled || sprite.sprite == null) continue;
+
+            Transform visual = sprite.transform;
+            Plane plane = new Plane(visual.forward, visual.position);
+            if (!plane.Raycast(ray, out float distance) || distance > maxDistance) continue;
+
+            Vector3 worldPoint = ray.GetPoint(distance);
+            Vector3 point = visual.InverseTransformPoint(worldPoint);
+            Bounds bounds = sprite.sprite.bounds;
+            if (sprite.flipX) point.x = -point.x;
+            if (sprite.flipY) point.y = -point.y;
+            if (point.x < bounds.min.x || point.x > bounds.max.x ||
+                point.y < bounds.min.y || point.y > bounds.max.y) continue;
+
+            float centerDistance = (worldPoint - visual.TransformPoint(bounds.center)).sqrMagnitude;
+            if (centerDistance >= bestDistance) continue;
+            bestDistance = centerDistance;
+            best = tower;
+        }
+        return best;
     }
 
     private void ShowTowerInfo(Tower tower)
@@ -309,17 +465,20 @@ public class TowerPlacementController : MonoBehaviour
         DestroyTowerRangeIndicator();
         if (selectedTower == null) return;
 
-        GameObject ring = new GameObject($"{selectedTower.name} Range Display");
-        towerRangeIndicator = ring.AddComponent<LineRenderer>();
-        towerRangeIndicator.useWorldSpace = true;
-        towerRangeIndicator.loop = true;
-        towerRangeIndicator.positionCount = Mathf.Max(24, towerRangeSegments);
-        towerRangeIndicator.startWidth = towerRangeLineWidth;
-        towerRangeIndicator.endWidth = towerRangeLineWidth;
-        towerRangeIndicator.startColor = towerRangeColor;
-        towerRangeIndicator.endColor = towerRangeColor;
-        towerRangeMaterial = new Material(Shader.Find("Sprites/Default"));
-        towerRangeIndicator.material = towerRangeMaterial;
+        towerRangeIndicator = CreateGroundRing($"{selectedTower.name} Range Display", out towerRangeMaterial);
+    }
+
+    private LineRenderer CreateGroundRing(string objectName, out Material material)
+    {
+        LineRenderer ring = new GameObject(objectName).AddComponent<LineRenderer>();
+        ring.useWorldSpace = true;
+        ring.loop = true;
+        ring.positionCount = Mathf.Max(24, towerRangeSegments);
+        ring.startWidth = towerRangeLineWidth;
+        ring.endWidth = towerRangeLineWidth;
+        material = new Material(Shader.Find("Sprites/Default"));
+        ring.material = material;
+        return ring;
     }
 
     private void UpdateTowerRangeIndicator()
@@ -339,16 +498,36 @@ public class TowerPlacementController : MonoBehaviour
         towerRangeIndicator.startColor = towerRangeColor;
         towerRangeIndicator.endColor = towerRangeColor;
 
-        Vector3 center = selectedTower.transform.position;
-        if (Physics.Raycast(center + Vector3.up * 5f, Vector3.down, out RaycastHit hit, rayDistance, floorLayer, QueryTriggerInteraction.Ignore))
-            center.y = hit.point.y + towerRangeGroundOffset;
-        else
-            center.y += towerRangeGroundOffset;
+        Vector3 center = GetVisualCenterOnGround(selectedTower.transform, selectedTower.transform.position);
+        center += Vector3.up * towerRangeGroundOffset;
+        DrawGroundRing(towerRangeIndicator, center, range);
+    }
 
+    private static Vector3 GetVisualCenterOnGround(Transform root, Vector3 fallback)
+    {
+        if (root == null) return fallback;
+
+        SpriteRenderer[] sprites = root.GetComponentsInChildren<SpriteRenderer>();
+        Bounds bounds = default;
+        bool found = false;
+        foreach (SpriteRenderer sprite in sprites)
+        {
+            if (sprite == null || !sprite.enabled || sprite.sprite == null) continue;
+            if (!found) { bounds = sprite.bounds; found = true; }
+            else bounds.Encapsulate(sprite.bounds);
+        }
+
+        if (!found) return fallback;
+        return bounds.center;
+    }
+
+    private static void DrawGroundRing(LineRenderer ring, Vector3 center, float radius)
+    {
+        int segments = ring.positionCount;
         for (int i = 0; i < segments; i++)
         {
             float angle = i * Mathf.PI * 2f / segments;
-            towerRangeIndicator.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * range);
+            ring.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius);
         }
     }
 
@@ -463,7 +642,8 @@ public class TowerPlacementController : MonoBehaviour
         string soldName = towerToSell.name;
         CloseTowerInfo();
         if (PlayerMoney.Instance != null) PlayerMoney.Instance.Add(refund);
-        Destroy(towerToSell.gameObject);
+        if (!towerToSell.TryGetComponent(out TowerSpriteAnimation animation) || !animation.PlaySale())
+            Destroy(towerToSell.gameObject);
         SetMessage($"Sold {soldName} for ${refund} refund.");
     }
     private void RefreshTowerInfo()
@@ -548,6 +728,16 @@ public class TowerPlacementController : MonoBehaviour
         image.color = new Color(0.20f, 0.39f, 0.31f, 1f);
         Button button = buttonObject.GetComponent<Button>();
         button.targetGraphic = image;
+        Button styleSource = pathIndex == 0 ? pathOneUpgradeButton : pathTwoUpgradeButton;
+        if (styleSource != null && styleSource.image != null && styleSource.image.sprite != null)
+        {
+            Image source = styleSource.image;
+            image.sprite = source.sprite;
+            image.type = source.type;
+            image.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
+            image.color = source.color;
+            button.colors = styleSource.colors;
+        }
         button.onClick.AddListener(() => UseSelectedPathAbility(pathIndex));
 
         GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
@@ -672,7 +862,7 @@ public class TowerPlacementController : MonoBehaviour
         return true;
     }
 
-    private static void MoveToFloor(Transform target, Vector3 point)
+    private void MoveToFloor(Transform target, Vector3 point)
     {
         float bottomOffset = 0f;
         bool found = false;
@@ -691,13 +881,19 @@ public class TowerPlacementController : MonoBehaviour
             else bottomOffset = Mathf.Max(bottomOffset, target.position.y - collider.bounds.min.y);
         }
 
-        target.position = new Vector3(point.x, point.y + bottomOffset, point.z);
+        target.position = new Vector3(point.x, point.y + bottomOffset + towerGroundLift, point.z);
     }
 
-    private static bool IsPointerOverShop()
+    private bool IsPointerOverUi(Vector2 position)
     {
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-            return true;
+        EventSystem events = EventSystem.current;
+        if (events == null) return false;
+
+        pointerUiHits.Clear();
+        events.RaycastAll(new PointerEventData(events) { position = position }, pointerUiHits);
+        foreach (RaycastResult hit in pointerUiHits)
+            if (hit.module is GraphicRaycaster)
+                return true;
         return false;
     }
 
@@ -707,7 +903,11 @@ public class TowerPlacementController : MonoBehaviour
             Destroy(preview);
         preview = null;
         selectedItem = null;
-
+        placementNeighbors = null;
+        if (placementIndicator != null) Destroy(placementIndicator.gameObject);
+        if (placementMaterial != null) Destroy(placementMaterial);
+        placementIndicator = null;
+        placementMaterial = null;
     }
 
     private static string GetDisplayName(ShopItem item)
@@ -718,7 +918,7 @@ public class TowerPlacementController : MonoBehaviour
     private void UpdateCashLabel(int amount)
     {
         if (cashLabel != null)
-            cashLabel.text = $"Cash: ${amount}";
+            cashLabel.text = $"Cash: ${amount:N0}";
         RefreshTowerInfo();
     }
 

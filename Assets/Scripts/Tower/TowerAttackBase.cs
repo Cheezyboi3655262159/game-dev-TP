@@ -40,10 +40,12 @@ public abstract class TowerAttackBase : MonoBehaviour
 
     protected Tower tower;
     private float cooldown;
+    private TowerSpriteAnimation spriteAnimation;
 
     protected virtual void Awake()
     {
         tower = GetComponent<Tower>();
+        spriteAnimation = GetComponent<TowerSpriteAnimation>();
     }
 
     private void Update()
@@ -59,7 +61,9 @@ public abstract class TowerAttackBase : MonoBehaviour
         if (target == null)
             return;
 
+        Vector3 targetPosition = target.transform.position;
         Attack(target, stats);
+        spriteAnimation?.PlayAction(Mathf.Min(0.52f, stats.AttackInterval * 0.9f), targetPosition);
         onAttack?.Invoke();
 
         cooldown = stats.AttackInterval;

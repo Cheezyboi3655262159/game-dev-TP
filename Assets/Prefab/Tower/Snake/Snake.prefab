@@ -8,6 +8,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 1043819006016540928}
   - component: {fileID: 2709278130335849806}
   - component: {fileID: 7495392637671504684}
   - component: {fileID: 3160014165024916859}
@@ -193,3 +194,75 @@ MonoBehaviour:
   applySlow: 1
   slowMultiplier: 0.5
   slowDuration: 2
+--- !u!114 &1043819006016540928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1585914381791445249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6387af2e26b85af480f4c9d6ea54390c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSpriteAnimation
+  baseForm:
+    ready: {fileID: 21300000, guid: 7af3d5f9c2375b69ab20ba01c1888950, type: 3}
+    windup: {fileID: 21300000, guid: 0f9b7ee3fdee5d29affbb0e4aaae8fcb, type: 3}
+    action: {fileID: 21300000, guid: aff802a895f65923abc1eb8199825eba, type: 3}
+    recovery: {fileID: 21300000, guid: 64f8f2cd7d505fd28b1f4a22ad48eee3, type: 3}
+  pathOne:
+    ready: {fileID: 21300000, guid: b4e181a30c45514182932c538ee4efc2, type: 3}
+    windup: {fileID: 21300000, guid: 3568986eecb352b1b5dbebc55261fa63, type: 3}
+    action: {fileID: 21300000, guid: cf5c3c0a79865317a6b265e1758f8cfd, type: 3}
+    recovery: {fileID: 21300000, guid: 3a6e6433f9b058c39493012869cba70a, type: 3}
+  pathTwo:
+    ready: {fileID: 21300000, guid: f498a92667055c3f8cb260f831bb9cf3, type: 3}
+    windup: {fileID: 21300000, guid: a0e5febf9cd354c798248c1d93e67823, type: 3}
+    action: {fileID: 21300000, guid: 230828cacc665a54a3ef4d70c2a79981, type: 3}
+    recovery: {fileID: 21300000, guid: bb357e43612e516dbd860ab5868d8805, type: 3}
+  pathOneTiers:
+  - ready: {fileID: 21300000, guid: e722c7dfd3b6537a9c1711ab53e06cd0, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: 494c235a907857f08256472839b3fff7, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: 2f784bb150ba5b6c8bd001082a688681, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: deca221d6cc65950b321de433d8f789b, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: e4421142a6bc5cca902a6a209a7164c2, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: 39f97ea9d2f25119b8869e9392ddfc1b, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: 509265142eb1533aa516783f9f67754b, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: bc32ab8b983f5cd4978d7316e6a73ab7, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: 26aea87e724956cb998ef5b63b7cb25b, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: baadf5919b325b09ac6abd1cfa318265, type: 3}
+    recovery: {fileID: 0}
+  pathTwoTiers:
+  - ready: {fileID: 21300000, guid: 2aa958ffb9b059d1b31196458ff82130, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: f2054a4629835fc08776123c770f5e3a, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: 853ea8c1131a5fbf92d114b7e577ace8, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: 77a96da1b10f5702958a01813a96853f, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: a4eb8e705dd45b3fb18d8069e83160fd, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: 5941e5f7c7905e62bd2d2970a459b5cb, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: aa7ce28c7d0f5487af423f7c4a3185b7, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: 20edbd0a0a0a5183bffadfa79802640a, type: 3}
+    recovery: {fileID: 0}
+  - ready: {fileID: 21300000, guid: e8cfebf3e3d95f26946d21e8ca027e96, type: 3}
+    windup: {fileID: 0}
+    action: {fileID: 21300000, guid: 6e5c86bc45bb534ab1a987fcdc36b038, type: 3}
+    recovery: {fileID: 0}
+  height: 3.45
+  anchorHeight: -0.96
+  coin: 0

@@ -33,6 +33,8 @@ public class TowerAbilityRuntime : MonoBehaviour
             case TowerPathAbilityType.HabitatCoinBurst: CoinBurst(a); break;
             default: return false;
         }
+        if (a.abilityType != TowerPathAbilityType.HabitatCoinBurst && TryGetComponent(out TowerSpriteAnimation spriteAnimation))
+            spriteAnimation.PlayAction(0.55f, targetPosition, isAbility: true);
         cooldowns[pathIndex] = a.cooldown;
         return true;
     }
@@ -46,7 +48,7 @@ public class TowerAbilityRuntime : MonoBehaviour
     private void LionRally(TowerPathAbilitySettings a)
     {
         foreach (Tower ally in FindObjectsByType<Tower>(FindObjectsSortMode.None))
-            if (ally != null && FlatDistance(Tower.transform.position, ally.transform.position) <= a.radius)
+            if (ally != null && ally.isActiveAndEnabled && FlatDistance(Tower.transform.position, ally.transform.position) <= a.radius)
                 ally.ApplyTemporaryCombatBuff(a.duration, a.damageMultiplier, a.pierceBonus, a.attackSpeedMultiplier);
     }
     private void GroundSlam(TowerPathAbilitySettings a)

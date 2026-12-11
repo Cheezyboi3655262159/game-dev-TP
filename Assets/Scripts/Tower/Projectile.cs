@@ -13,6 +13,10 @@ public class Projectile : MonoBehaviour
              "enemy's own Body Radius, to count as a hit.")]
     [SerializeField, Min(0f)] private float hitRadius = 0.2f;
 
+    [SerializeField] private Sprite flightSprite;
+
+    private Transform spriteVisual;
+    private Transform cameraView;
     private Vector3 direction;
     private int damage;
     private int pierceLeft;
@@ -42,6 +46,15 @@ public class Projectile : MonoBehaviour
         maxDistance = stats.range * 1.5f + 1f;
 
         initialized = true;
+        if (flightSprite != null)
+        {
+            spriteVisual = new GameObject("Projectile Sprite").transform;
+            spriteVisual.SetParent(transform, false);
+            spriteVisual.gameObject.AddComponent<SpriteRenderer>().sprite = flightSprite;
+            if (Camera.main != null)
+                cameraView = Camera.main.transform;
+            OrientSprite();
+        }
     }
 
     private void Update()
@@ -62,6 +75,21 @@ public class Projectile : MonoBehaviour
 
         if (pierceLeft <= 0 || travelled >= maxDistance)
             Destroy(gameObject);
+    }
+
+    private void LateUpdate()
+    {
+        OrientSprite();
+    }
+
+    private void OrientSprite()
+    {
+        if (spriteVisual == null || cameraView == null)
+            return;
+
+        float x = Vector3.Dot(direction, cameraView.right);
+        float y = Vector3.Dot(direction, cameraView.up);
+        spriteVisual.rotation = cameraView.rotation * Quaternion.Euler(0f, 0f, Mathf.Atan2(y, x) * Mathf.Rad2Deg);
     }
 
     private void CheckHits(Vector3 start, Vector3 end)

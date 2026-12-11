@@ -54,8 +54,10 @@
     <Compile Include="Assets\Scripts\Tower\TowerAbilityRuntime.cs" />
     <Compile Include="Assets\Scripts\forAll\SnapToFloor.cs" />
     <Compile Include="Assets\Scripts\forAll\StatChange.cs" />
+    <Compile Include="Assets\Scripts\Tower\TowerSpriteAnimation.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyHealthBar.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyPathFollower.cs" />
+    <Compile Include="Assets\Scripts\forAll\GameSpeedButton.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerPath.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyWaveSpawner.cs" />
     <Compile Include="Assets\Scripts\Tower\Tower.cs" />

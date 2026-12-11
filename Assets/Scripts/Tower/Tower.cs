@@ -12,6 +12,10 @@ public class Tower : MonoBehaviour
     [Tooltip("The stats this tower starts with, before any upgrades.")]
     [SerializeField] private TowerStats baseStats = TowerStats.Default;
 
+    [Header("Placement")]
+    [Tooltip("Radius reserved around this tower when placing other towers.")]
+    [SerializeField, Min(0.01f)] private float placementRadius = 1.5f;
+
     [Header("Upgrades")]
     [Tooltip("The first upgrade path for this tower. Assign a Tower Path asset here.")]
     [SerializeField] private TowerPath pathOne;
@@ -32,6 +36,7 @@ public class Tower : MonoBehaviour
 
     /// <summary>The stats right now: base stats plus every upgrade bought so far.</summary>
     public TowerStats CurrentStats => currentStats;
+    public float PlacementRadius => Mathf.Max(0.01f, placementRadius);
     public int PurchaseCost => purchaseCost;
     public int TotalInvestment => purchaseCost + upgradeInvestment;
     public void RegisterPurchaseCost(int amount) => purchaseCost = Mathf.Max(0, amount);

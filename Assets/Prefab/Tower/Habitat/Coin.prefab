@@ -8,6 +8,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 1043819006016540928}
   - component: {fileID: 4305024169362376276}
   - component: {fileID: 9155444368124062661}
   - component: {fileID: 7293247345097890117}
@@ -162,3 +163,25 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &1043819006016540928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4818330936698478880}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6387af2e26b85af480f4c9d6ea54390c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TowerSpriteAnimation
+  baseForm:
+    ready: {fileID: 21300000, guid: aebd3f76d0da5e19aa87103f14f0e550, type: 3}
+    action: {fileID: 0}
+  pathOne:
+    ready: {fileID: 21300000, guid: 5dd03f09fe1e50ac94fba786ecef3eed, type: 3}
+  pathTwo:
+    ready: {fileID: 21300000, guid: 767a920598e65ce08105490436dee138, type: 3}
+  height: 0.99
+  anchorHeight: 0
+  coin: 1

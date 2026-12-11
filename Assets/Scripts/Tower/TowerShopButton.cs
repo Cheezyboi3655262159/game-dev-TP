@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>Starts a tower preview as soon as the user presses a Canvas shop button.</summary>
+/// <summary>Selects a tower slot and starts a cursor-following preview.</summary>
 public class TowerShopButton : MonoBehaviour, IPointerDownHandler
 {
     [SerializeField] private TowerPlacementController placementController;
