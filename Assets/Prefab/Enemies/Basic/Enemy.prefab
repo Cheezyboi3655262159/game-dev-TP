@@ -16,8 +16,9 @@ GameObject:
   - component: {fileID: 6572031029259748672}
   - component: {fileID: 987600000000123456}
   - component: {fileID: 7693482267079294969}
+  - component: {fileID: 1683383512230987}
   m_Layer: 7
-  m_Name: Enemy
+  m_Name: Poacher
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -176,6 +177,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealthBar
   localOffset: {x: 0, y: 1.25, z: 0}
+  screenLift: 2.03
   pixelSize: {x: 120, y: 14}
   worldScale: 0.01
   backgroundColor: {r: 0.12, g: 0.12, b: 0.12, a: 0.9}
@@ -200,3 +202,29 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pathPosition: 0
+--- !u!114 &1683383512230987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8490219970352635787}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2c20d66c94941cf924938a9907f71a1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyTraits
+  sprite: {fileID: 21300000, guid: 771c889a19e545799801450a4d19de21, type: 3}
+  walkSheet: {fileID: 2800000, guid: 1a418425bed94e3ca402ab1f263fb5d9, type: 3}
+  walkFrameRects:
+  - {x: 94, y: 665, z: 435, w: 579}
+  - {x: 761, y: 663, z: 385, w: 581}
+  - {x: 70, y: 40, z: 455, w: 577}
+  - {x: 763, y: 38, z: 389, w: 579}
+  spriteSize: 3.5
+  ability: 0
+  abilityRadius: 4
+  interval: 6
+  duration: 1.8
+  allySpeedMultiplier: 1.25
+  allyDamageTaken: 0.75

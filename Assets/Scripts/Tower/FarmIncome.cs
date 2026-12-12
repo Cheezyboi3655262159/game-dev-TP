@@ -70,6 +70,8 @@ public class FarmIncome : MonoBehaviour
 
     private void Update()
     {
+        if (tower.IsDisrupted) return;
+
         TowerStats stats = tower.CurrentStats;
 
         // A tower with no income set (or upgraded down to none) earns nothing.

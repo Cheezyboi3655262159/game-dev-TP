@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,6 +9,7 @@ public class TowerAbilityRuntime : MonoBehaviour
 {
     private Tower tower;
     private readonly float[] cooldowns = new float[2];
+    private int interruptionVersion;
     public Tower Tower => tower != null ? tower : (tower = GetComponent<Tower>());
 
     private void Awake() { tower = GetComponent<Tower>(); }
@@ -19,20 +21,30 @@ public class TowerAbilityRuntime : MonoBehaviour
         return path != null ? path.GetAbilityForTiersBought(Tower.GetTiersBought(pathIndex)) : null;
     }
     public float GetCooldown(int pathIndex) => pathIndex >= 0 && pathIndex < cooldowns.Length ? cooldowns[pathIndex] : 0f;
-    public bool CanUse(int pathIndex) => GetAbility(pathIndex) != null && GetCooldown(pathIndex) <= 0f;
+    public bool CanUse(int pathIndex) => !Tower.IsDisrupted && GetAbility(pathIndex) != null && GetCooldown(pathIndex) <= 0f;
+
+    public void Interrupt()
+    {
+        interruptionVersion++;
+        StopAllCoroutines();
+        if (TryGetComponent(out TowerSpriteAnimation visual))
+            visual.InterruptAbility();
+    }
 
     public bool Use(int pathIndex, Vector3 targetPosition)
     {
         TowerPathAbilitySettings a = GetAbility(pathIndex);
         if (a == null || !CanUse(pathIndex) || Time.timeScale <= 0f) return false;
         int tier = Tower.GetTiersBought(pathIndex);
+        int version = interruptionVersion;
+        Func<bool> castActive = () => this != null && isActiveAndEnabled && version == interruptionVersion;
         switch (a.abilityType)
         {
-            case TowerPathAbilityType.LionRally: LionRally(a, tier); break;
-            case TowerPathAbilityType.GorillaGroundSlam: GroundSlam(a, tier); break;
-            case TowerPathAbilityType.EagleAirstrike: Airstrike(a, targetPosition, tier); break;
+            case TowerPathAbilityType.LionRally: LionRally(a, tier, castActive); break;
+            case TowerPathAbilityType.GorillaGroundSlam: GroundSlam(a, tier, castActive); break;
+            case TowerPathAbilityType.EagleAirstrike: Airstrike(a, targetPosition, tier, castActive); break;
             case TowerPathAbilityType.SnakePoisonCloud:
-                if (!PoisonCloud(a, tier)) return false;
+                if (!PoisonCloud(a, tier, castActive)) return false;
                 break;
             case TowerPathAbilityType.HabitatCoinBurst: CoinBurst(a); break;
             default: return false;
@@ -49,11 +61,11 @@ public class TowerAbilityRuntime : MonoBehaviour
         return a != null && a.abilityType == TowerPathAbilityType.EagleAirstrike ? Tower.CombatStats.range * a.rangeMultiplier : 0f;
     }
 
-    private void LionRally(TowerPathAbilitySettings ability, int tier)
+    private void LionRally(TowerPathAbilitySettings ability, int tier, Func<bool> castActive)
     {
         Tower source = Tower;
         float range = source.CurrentStats.range;
-        TowerCombatEffects.Rally(source.transform.position, range, ability.duration);
+        TowerCombatEffects.Rally(source.transform.position, range, ability.duration, castActive);
         if (TryGetComponent(out TowerSpriteAnimation visual))
             visual.PlayRallyGlow(ability.duration);
 
@@ -61,15 +73,15 @@ public class TowerAbilityRuntime : MonoBehaviour
         {
             if (ally == source || !ally.isActiveAndEnabled) continue;
             if (FlatDistance(source.transform.position, ally.transform.position) <= range)
-                ally.ApplyLionRally(ability, tier);
+                ally.ApplyLionRally(ability, tier, castActive);
         }
     }
-    private void GroundSlam(TowerPathAbilitySettings ability, int tier)
+    private void GroundSlam(TowerPathAbilitySettings ability, int tier, Func<bool> castActive)
     {
         Vector3 center = TowerCombatEffects.GroundAt(Tower.transform.position);
         float radius = Tower.CurrentStats.range;
         float travelTime = tier >= 5 ? 0.65f : 0.5f;
-        TowerCombatEffects.Shockwave(center, radius, travelTime, tier);
+        TowerCombatEffects.Shockwave(center, radius, travelTime, tier, castActive);
         StartCoroutine(PropagateShockwave(center, radius, travelTime, ability));
     }
 
@@ -102,7 +114,7 @@ public class TowerAbilityRuntime : MonoBehaviour
         }
     }
 
-    private void Airstrike(TowerPathAbilitySettings ability, Vector3 center, int tier)
+    private void Airstrike(TowerPathAbilitySettings ability, Vector3 center, int tier, Func<bool> castActive)
     {
         int count = tier >= 5 ? 5 : 2;
         Camera view = Camera.main;
@@ -116,7 +128,7 @@ public class TowerAbilityRuntime : MonoBehaviour
             float offset = Mathf.Lerp(-sweepWidth * 0.5f, sweepWidth * 0.5f, i / (float)(count - 1));
             Vector3 impact = TowerCombatEffects.GroundAt(center + groundRight * offset);
             int damage = ability.damage / count + (i < ability.damage % count ? 1 : 0);
-            TowerCombatEffects.DropEgg(impact, i * 0.13f, () => DamageAirstrikeArea(center, ability.radius, damage));
+            TowerCombatEffects.DropEgg(impact, i * 0.13f, () => DamageAirstrikeArea(center, ability.radius, damage), castActive);
         }
     }
 
@@ -127,12 +139,12 @@ public class TowerAbilityRuntime : MonoBehaviour
                 enemy.TakeDamage(damage);
     }
 
-    private bool PoisonCloud(TowerPathAbilitySettings ability, int tier)
+    private bool PoisonCloud(TowerPathAbilitySettings ability, int tier, Func<bool> castActive)
     {
         if (!TryFindNearestLanePoint(Tower.transform.position, out Vector3 lanePoint)) return false;
 
         Vector3 center = TowerCombatEffects.GroundAt(lanePoint);
-        TowerCombatEffects.PoisonCloud(center, ability.radius, ability.duration, tier, Tower);
+        TowerCombatEffects.PoisonCloud(center, ability.radius, ability.duration, tier, castActive);
         StartCoroutine(CloudRoutine(center, ability));
         return true;
     }

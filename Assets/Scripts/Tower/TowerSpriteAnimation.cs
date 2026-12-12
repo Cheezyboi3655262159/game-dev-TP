@@ -34,6 +34,10 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
 
     private Tower tower;
     private SpriteRenderer spriteRenderer;
+    private SpriteRenderer towerNet;
+    private Vector3 netLocalCenter;
+
+    public Vector3 NetCenter => visual != null ? visual.TransformPoint(netLocalCenter) : transform.position;
     private Sprite coinSprite;
     private Transform visual;
     private Transform view;
@@ -91,6 +95,12 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
     public void PlayRallyGlow(float duration)
     {
         rallyGlowUntil = Time.time + duration;
+    }
+
+    public void InterruptAbility()
+    {
+        if (abilityAction) actionElapsed = actionDuration;
+        rallyGlowUntil = 0f;
     }
 
     public void PlayAction(float duration, Vector3? target = null, bool isAbility = false)
@@ -219,8 +229,39 @@ public sealed class TowerSpriteAnimation : MonoBehaviour
             float glow = rallyRemaining <= 1f && Mathf.Repeat(rallyRemaining * 4f, 1f) < 0.48f ? 0.16f : 0.68f;
             tint = Color.Lerp(tint, new Color(1f, 0.81f, 0.34f, 1f), glow);
         }
+        bool netted = !selling && tower != null && tower.IsDisrupted;
+        if (netted)
+            tint = Color.Lerp(tint, new Color(0.76f, 0.69f, 0.55f, tint.a), 0.33f);
         spriteRenderer.color = tint;
+        UpdateTowerNet(poses, netted);
         UpdateRoarWave(roaring, progress);
+    }
+
+    private void UpdateTowerNet(Poses poses, bool netted)
+    {
+        Sprite pose = poses.ready;
+        Vector2 center = poses.visibleCenter != Vector2.zero ? poses.visibleCenter : new Vector2(0.5f, 0.5f);
+        Vector2 local = (Vector2.Scale(center, pose.rect.size) - pose.pivot) / pose.pixelsPerUnit;
+        netLocalCenter = new Vector3(faceLeft ? -local.x : local.x, local.y, -0.04f);
+
+        if (towerNet == null && !netted) return;
+        if (towerNet == null)
+        {
+            GameObject art = new GameObject("Netted Tower Overlay");
+            art.transform.SetParent(visual, false);
+            towerNet = art.AddComponent<SpriteRenderer>();
+            towerNet.sprite = TowerNetVisual.NetSprite;
+            towerNet.sharedMaterial = TowerCombatEffects.OverlayMaterial;
+            towerNet.sortingOrder = 11;
+        }
+
+        towerNet.enabled = netted;
+        if (!netted) return;
+
+        float coverHeight = Mathf.Clamp(center.y * 2.2f, 0.64f, 1.12f);
+        towerNet.transform.localPosition = netLocalCenter;
+        towerNet.transform.localScale = new Vector3(pose.rect.width / pose.pixelsPerUnit * 1.10f,
+            pose.rect.height / pose.pixelsPerUnit * coverHeight, 1f);
     }
 
     private void CenterSpriteOnGround(Poses poses, int first, int second)

@@ -60,6 +60,7 @@ public class TowerPlacementController : MonoBehaviour
     [SerializeField, Min(0f)] private float towerGroundLift = 0.05f;
 
     private readonly List<RaycastResult> pointerUiHits = new();
+    private JungleLevelMap jungleMap;
     private GameObject preview;
     private Tower[] placementNeighbors;
     private float previewRadius;
@@ -84,6 +85,7 @@ public class TowerPlacementController : MonoBehaviour
 
     private void Start()
     {
+        jungleMap = FindFirstObjectByType<JungleLevelMap>();
         FindTowerInfoPanelIfMissing();
         ApplyTowerInfoPanelOpacity();
         if (towerInfoPanel != null) EnsureSellTowerButton(towerInfoPanel.transform);
@@ -161,6 +163,12 @@ public class TowerPlacementController : MonoBehaviour
     private void Update()
     {
         if (Time.timeScale == 0f) return;
+
+        if (selectedTower != null && selectedTower.IsDisrupted)
+        {
+            CloseTowerInfo();
+            SetMessage("Tower caught in a net.");
+        }
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
@@ -293,6 +301,13 @@ public class TowerPlacementController : MonoBehaviour
         if (selectedItem == null || !hasFloorPosition)
             return;
 
+        string terrainBlock = GetTerrainPlacementBlock();
+        if (terrainBlock != null)
+        {
+            SetMessage(terrainBlock);
+            return;
+        }
+
         if (!CanPlaceAt(floorPosition, FindObjectsByType<Tower>(FindObjectsSortMode.None)))
         {
             SetMessage("Too close to another tower.");
@@ -337,10 +352,18 @@ public class TowerPlacementController : MonoBehaviour
         placementIndicator.enabled = hasFloorPosition;
         if (!hasFloorPosition) return;
 
-        Color color = CanPlaceAt(floorPosition, placementNeighbors) ? PlacementAllowedColor : PlacementBlockedColor;
+        bool allowed = GetTerrainPlacementBlock() == null && CanPlaceAt(floorPosition, placementNeighbors);
+        Color color = allowed ? PlacementAllowedColor : PlacementBlockedColor;
         placementIndicator.startColor = color;
         placementIndicator.endColor = color;
         DrawGroundRing(placementIndicator, floorPosition + Vector3.up * towerRangeGroundOffset, previewRadius);
+    }
+
+    private string GetTerrainPlacementBlock()
+    {
+        if (jungleMap == null) return null;
+        if (jungleMap.IsOnRoad(floorPosition)) return "Place towers off the enemy road.";
+        return jungleMap.IsOnScenery(floorPosition) ? "Place towers on open grass." : null;
     }
 
     private void SelectTowerAt(Vector2 screenPosition)
@@ -354,6 +377,12 @@ public class TowerPlacementController : MonoBehaviour
         Tower tower = hitScene ? hit.collider.GetComponentInParent<Tower>() : null;
         if (!IsSelectableTower(tower))
             tower = FindTowerSpriteAt(ray, hitScene ? hit.distance : rayDistance);
+
+        if (tower != null && tower.IsDisrupted)
+        {
+            SetMessage("Wait for the net to come off.");
+            return;
+        }
 
         if (tower != null)
             ShowTowerInfo(tower);
@@ -528,7 +557,7 @@ public class TowerPlacementController : MonoBehaviour
     }
     public void BuySelectedUpgrade(int pathIndex)
     {
-        if (selectedTower == null)
+        if (selectedTower == null || selectedTower.IsDisrupted)
             return;
 
         if (!selectedTower.CanBuyUpgradeOnPath(pathIndex))
@@ -624,7 +653,7 @@ public class TowerPlacementController : MonoBehaviour
     }
     public void SellSelectedTower()
     {
-        if (selectedTower == null) return;
+        if (selectedTower == null || selectedTower.IsDisrupted) return;
         Tower towerToSell = selectedTower;
         int refund = CalculateSellRefund(towerToSell);
         string soldName = towerToSell.name;
@@ -782,7 +811,7 @@ public class TowerPlacementController : MonoBehaviour
     }
     public void UseSelectedPathAbility(int pathIndex)
     {
-        if (selectedTower == null) return;
+        if (selectedTower == null || selectedTower.IsDisrupted) return;
         TowerAbilityRuntime runtime = selectedTower.GetComponent<TowerAbilityRuntime>();
         TowerPathAbilitySettings ability = runtime != null ? runtime.GetAbility(pathIndex) : null;
         if (ability == null || !runtime.CanUse(pathIndex)) return;

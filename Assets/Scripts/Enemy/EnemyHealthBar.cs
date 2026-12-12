@@ -6,6 +6,7 @@ public class EnemyHealthBar : MonoBehaviour
 {
     [Header("Dedicated child Canvas")]
     [SerializeField] private Vector3 localOffset = new Vector3(0f, 1.25f, 0f);
+    [SerializeField] private float screenLift;
     [SerializeField] private Vector2 pixelSize = new Vector2(120f, 14f);
     [SerializeField, Min(0.001f)] private float worldScale = 0.01f;
     [SerializeField] private Color backgroundColor = new Color(0.12f, 0.12f, 0.12f, 0.9f);
@@ -44,6 +45,7 @@ public class EnemyHealthBar : MonoBehaviour
         Camera viewCamera = Camera.main;
         if (viewCamera == null) return;
         if (healthCanvas.worldCamera == null) healthCanvas.worldCamera = viewCamera;
+        healthCanvas.transform.position = transform.TransformPoint(localOffset) + viewCamera.transform.up * screenLift;
         healthCanvas.transform.rotation = Quaternion.LookRotation(viewCamera.transform.position - healthCanvas.transform.position, viewCamera.transform.up);
     }
 

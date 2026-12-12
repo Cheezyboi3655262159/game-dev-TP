@@ -43,6 +43,7 @@ public class EnemyPathFollower : MonoBehaviour
     private EnemyStats stats;
     private float t;                 // position along the spline, 0 to 1
     private float distanceTravelled; // world units walked so far (used for PathProgress)
+    private float pathLength;
     private bool reachedEnd;
     private bool started;
 
@@ -76,16 +77,18 @@ public class EnemyPathFollower : MonoBehaviour
         reachedEnd = false;
         pathPosition = 0f;
         stats.PathProgress = 0f;
+        pathLength = 0f;
 
         if (!HasValidPath())
             return;
 
+        pathLength = splineContainer.CalculateLength();
         transform.position = EvaluateWorldPosition(0f) + positionOffset;
     }
 
     private void Update()
     {
-        if (reachedEnd || !HasValidPath())
+        if (reachedEnd || pathLength <= 0f || !HasValidPath())
             return;
 
         // CurrentMoveSpeed already includes any slow on this enemy.
@@ -93,13 +96,9 @@ public class EnemyPathFollower : MonoBehaviour
         if (distanceThisFrame <= 0f)
             return;
 
-        // How many world units one full step of 't' covers right now. Used to turn "units walked"
-        // into a step along the spline, so the enemy moves at an even speed on curves too.
-        Vector3 worldTangent = EvaluateWorldTangent(t);
-        float unitsPerT = Mathf.Max(worldTangent.magnitude, 0.0001f);
-
-        t += distanceThisFrame / unitsPerT;
-        distanceTravelled += distanceThisFrame;
+        // The spline's normalized parameter is based on distance along the whole route.
+        distanceTravelled = Mathf.Min(pathLength, distanceTravelled + distanceThisFrame);
+        t = distanceTravelled / pathLength;
 
         if (t >= 1f)
         {
@@ -112,7 +111,7 @@ public class EnemyPathFollower : MonoBehaviour
         transform.position = EvaluateWorldPosition(t) + positionOffset;
 
         if (rotateToFaceDirection)
-            FaceDirection(worldTangent);
+            FaceDirection(EvaluateWorldTangent(t));
 
         pathPosition = t;
         stats.PathProgress = distanceTravelled;
@@ -144,31 +143,21 @@ public class EnemyPathFollower : MonoBehaviour
     /// <summary>Estimates where the enemy will be if it keeps walking at its current speed.</summary>
     public Vector3 PredictPosition(float secondsAhead)
     {
-        if (!started || reachedEnd || !HasValidPath() || secondsAhead <= 0f || stats.CurrentMoveSpeed <= 0f)
+        if (!started || reachedEnd || pathLength <= 0f || !HasValidPath() || secondsAhead <= 0f || stats.CurrentMoveSpeed <= 0f)
             return transform.position;
 
-        int steps = Mathf.Clamp(Mathf.CeilToInt(secondsAhead / 0.05f), 1, 32);
-        float distancePerStep = stats.CurrentMoveSpeed * secondsAhead / steps;
-        float predictedT = t;
-        for (int i = 0; i < steps && predictedT < 1f; i++)
-        {
-            float unitsPerT = Mathf.Max(EvaluateWorldTangent(predictedT).magnitude, 0.0001f);
-            predictedT = Mathf.Min(1f, predictedT + distancePerStep / unitsPerT);
-        }
-
+        float predictedT = Mathf.Clamp01((distanceTravelled + stats.CurrentMoveSpeed * secondsAhead) / pathLength);
         return EvaluateWorldPosition(predictedT) + positionOffset;
     }
 
     private Vector3 EvaluateWorldTangent(float splineT)
     {
-        Vector3 local = SplineUtility.EvaluateTangent(splineContainer.Spline, splineT);
-        return splineContainer.transform.TransformVector(local);
+        return splineContainer.EvaluateTangent(splineT);
     }
 
     private Vector3 EvaluateWorldPosition(float splineT)
     {
-        Vector3 local = SplineUtility.EvaluatePosition(splineContainer.Spline, splineT);
-        return splineContainer.transform.TransformPoint(local);
+        return splineContainer.EvaluatePosition(splineT);
     }
 
     private bool HasValidPath()

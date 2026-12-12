@@ -50,7 +50,7 @@ public abstract class TowerAttackBase : MonoBehaviour
 
     private void Update()
     {
-        if (Time.deltaTime <= 0f) return;
+        if (Time.deltaTime <= 0f || tower.IsDisrupted) return;
 
         // Counts down to 0 and stays there, so the tower attacks the moment an enemy enters range.
         cooldown = Mathf.Max(0f, cooldown - Time.deltaTime);

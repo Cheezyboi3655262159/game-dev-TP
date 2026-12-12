@@ -49,8 +49,10 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.7f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\forAll\JunglePlacementScenery.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerPlacementController.cs" />
     <Compile Include="Assets\Scripts\Tower\CurrencyPickUp.cs" />
+    <Compile Include="Assets\Scripts\Enemy\EnemyTraits.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerAbilityRuntime.cs" />
     <Compile Include="Assets\Scripts\forAll\SnapToFloor.cs" />
     <Compile Include="Assets\Scripts\forAll\StatChange.cs" />
@@ -59,6 +61,7 @@
     <Compile Include="Assets\Scripts\Enemy\EnemyPathFollower.cs" />
     <Compile Include="Assets\Scripts\forAll\GameSpeedButton.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerPath.cs" />
+    <Compile Include="Assets\Scripts\Tower\TowerNetVisual.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyWaveSpawner.cs" />
     <Compile Include="Assets\Scripts\forAll\LevelMenuView.cs" />
     <Compile Include="Assets\Scripts\forAll\LevelMenuController.cs" />
@@ -66,6 +69,7 @@
     <Compile Include="Assets\Scripts\Tower\TowerShopButton.cs" />
     <Compile Include="Assets\Scripts\Tower\FarmIncome.cs" />
     <Compile Include="Assets\Scripts\forAll\PlayerMoney.cs" />
+    <Compile Include="Assets\Scripts\forAll\JungleLevelMap.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyStats.cs" />
     <Compile Include="Assets\Scripts\Tower\MeleeAttack.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerCombatEffects.cs" />

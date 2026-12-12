@@ -85,29 +85,34 @@ public sealed class TowerCombatEffects : MonoBehaviour
         Puffs(ground, 3 + tier, 0.45f + tier * 0.17f, Dust, 0.35f, 0.43f);
     }
 
-    public static void Shockwave(Vector3 ground, float radius, float duration, int tier)
+    public static void Shockwave(Vector3 ground, float radius, float duration, int tier, Func<bool> castActive)
     {
-        Ring(ground, 0f, radius, duration, Color.Lerp(Dust, Gold, 0.55f), tier >= 5 ? 0.20f : 0.13f);
+        Ring(ground, 0f, radius, duration, Color.Lerp(Dust, Gold, 0.55f), tier >= 5 ? 0.20f : 0.13f, castActive: castActive);
         Puffs(ground, tier >= 5 ? 12 : 8, radius * 0.22f, Dust, 0.46f, 0.72f);
     }
 
-    public static void Rally(Vector3 center, float radius, float duration)
+    public static void Rally(Vector3 center, float radius, float duration, Func<bool> castActive)
     {
         Vector3 ground = GroundAt(center);
-        Ring(ground, radius, radius, duration, Gold, 0.105f, warning: true);
-        Ring(ground, 0f, radius, Mathf.Min(0.47f, duration), Gold, 0.085f);
+        Ring(ground, radius, radius, duration, Gold, 0.105f, warning: true, castActive: castActive);
+        Ring(ground, 0f, radius, Mathf.Min(0.47f, duration), Gold, 0.085f, castActive: castActive);
+    }
+
+    public static void EnemyRally(Vector3 center, float radius)
+    {
+        Ring(GroundAt(center), 0.2f, radius, 0.52f, new Color(0.52f, 1f, 0.42f), 0.10f);
     }
 
     private const float EggFlightTime = 0.62f;
 
-    public static void DropEgg(Vector3 impact, float delay, Action onImpact)
+    public static void DropEgg(Vector3 impact, float delay, Action onImpact, Func<bool> castActive)
     {
         Quaternion view = ViewRotation();
         Vector3 start = impact + Vector3.up * 5.2f + view * new Vector3(-4.0f, 3.0f, -0.5f);
         TowerCombatEffects effect = Spawn("Eagle Egg", start);
         SpriteRenderer renderer = effect.MakeSprite(EggSprite(), Color.white);
         renderer.enabled = false;
-        effect.StartCoroutine(effect.EggFall(renderer, start, impact, delay, onImpact));
+        effect.StartCoroutine(effect.EggFall(renderer, start, impact, delay, onImpact, castActive));
     }
 
     public static void FeatherImpact(Sprite feather, Vector3 target, Vector3 direction)
@@ -126,14 +131,14 @@ public sealed class TowerCombatEffects : MonoBehaviour
         }
     }
 
-    public static void PoisonCloud(Vector3 ground, float radius, float duration, int tier, Tower owner)
+    public static void PoisonCloud(Vector3 ground, float radius, float duration, int tier, Func<bool> castActive)
     {
         if (duration <= 0f || radius <= 0f) return;
 
         bool stronger = tier >= 5;
         Color tint = stronger ? new Color(0.46f, 0.96f, 0.17f) : new Color(0.62f, 0.90f, 0.28f);
         TowerCombatEffects effect = Spawn("Snake Poison Cloud", ground);
-        effect.StartCoroutine(effect.CloudAnimation(radius, duration, stronger, tint, owner));
+        effect.StartCoroutine(effect.CloudAnimation(radius, duration, stronger, tint, castActive));
     }
 
     private static TowerCombatEffects Spawn(string effectName, Vector3 position)
@@ -208,12 +213,13 @@ public sealed class TowerCombatEffects : MonoBehaviour
         }
     }
 
-    private static void Ring(Vector3 center, float from, float to, float duration, Color color, float width, bool warning = false)
+    private static void Ring(Vector3 center, float from, float to, float duration, Color color, float width,
+        bool warning = false, Func<bool> castActive = null)
     {
         if (duration <= 0f) return;
         TowerCombatEffects effect = Spawn("Tower Effect Ring", center);
         LineRenderer line = effect.MakeRing(width);
-        effect.StartCoroutine(effect.RingAnimation(line, from, to, duration, color, warning));
+        effect.StartCoroutine(effect.RingAnimation(line, from, to, duration, color, warning, castActive));
     }
 
     private LineRenderer MakeRing(float width)
@@ -229,9 +235,10 @@ public sealed class TowerCombatEffects : MonoBehaviour
         return line;
     }
 
-    private IEnumerator RingAnimation(LineRenderer ring, float from, float to, float duration, Color color, bool warning)
+    private IEnumerator RingAnimation(LineRenderer ring, float from, float to, float duration, Color color,
+        bool warning, Func<bool> castActive)
     {
-        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+        for (float elapsed = 0f; elapsed < duration && (castActive == null || castActive()); elapsed += Time.deltaTime)
         {
             float t = elapsed / duration;
             float radius = Mathf.Lerp(from, to, t);
@@ -243,8 +250,11 @@ public sealed class TowerCombatEffects : MonoBehaviour
             DrawRing(ring, radius);
             yield return null;
         }
-        DrawRing(ring, to);
-        yield return null;
+        if (castActive == null || castActive())
+        {
+            DrawRing(ring, to);
+            yield return null;
+        }
         Destroy(gameObject);
     }
 
@@ -257,13 +267,14 @@ public sealed class TowerCombatEffects : MonoBehaviour
         }
     }
 
-    private IEnumerator EggFall(SpriteRenderer renderer, Vector3 start, Vector3 impact, float delay, Action onImpact)
+    private IEnumerator EggFall(SpriteRenderer renderer, Vector3 start, Vector3 impact, float delay, Action onImpact,
+        Func<bool> castActive)
     {
         if (delay > 0f) yield return new WaitForSeconds(delay);
         renderer.enabled = true;
         transform.localScale = Vector3.one * (1.22f * VisualScale);
 
-        for (float elapsed = 0f; elapsed < EggFlightTime; elapsed += Time.deltaTime)
+        for (float elapsed = 0f; elapsed < EggFlightTime && castActive(); elapsed += Time.deltaTime)
         {
             float t = elapsed / EggFlightTime;
             Vector3 drop = Vector3.Lerp(start, impact, t);
@@ -273,13 +284,16 @@ public sealed class TowerCombatEffects : MonoBehaviour
             yield return null;
         }
 
-        Puffs(impact, 5, 0.65f, new Color(1f, 0.90f, 0.63f), 0.34f, 0.75f);
-        Ring(impact, 0.15f * VisualScale, 1.30f * VisualScale, 0.28f, Gold, 0.07f);
-        onImpact?.Invoke();
+        if (castActive())
+        {
+            Puffs(impact, 5, 0.65f, new Color(1f, 0.90f, 0.63f), 0.34f, 0.75f);
+            Ring(impact, 0.15f * VisualScale, 1.30f * VisualScale, 0.28f, Gold, 0.07f);
+            onImpact?.Invoke();
+        }
         Destroy(gameObject);
     }
 
-    private IEnumerator CloudAnimation(float radius, float duration, bool stronger, Color tint, Tower owner)
+    private IEnumerator CloudAnimation(float radius, float duration, bool stronger, Color tint, Func<bool> castActive)
     {
         int count = stronger ? 14 : 8;
         cloudPuffs = new SpriteRenderer[count];
@@ -295,7 +309,7 @@ public sealed class TowerCombatEffects : MonoBehaviour
         LineRenderer boundary = MakeRing(stronger ? 0.10f : 0.065f);
         DrawRing(boundary, radius);
 
-        for (float elapsed = 0f; elapsed < duration && owner != null && owner.isActiveAndEnabled; elapsed += Time.deltaTime)
+        for (float elapsed = 0f; elapsed < duration && castActive(); elapsed += Time.deltaTime)
         {
             float fade = Mathf.Clamp01((duration - elapsed) * 3f);
             float swell = Mathf.Lerp(0.72f, 1f, Mathf.Clamp01(elapsed * 3f));

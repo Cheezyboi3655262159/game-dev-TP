@@ -67,7 +67,9 @@ public class EnemyStats : MonoBehaviour
     public float SpeedMultiplier => speedMultiplier;
 
     /// <summary>Move speed with any slow applied. The path-following script should use this instead of MoveSpeed.</summary>
-    public float CurrentMoveSpeed => stunTimeLeft > 0f ? 0f : moveSpeed * speedMultiplier;
+    public float CurrentMoveSpeed => stunTimeLeft > 0f ? 0f :
+        moveSpeed * speedMultiplier * (HasSupportBuff ? supportSpeed : 1f);
+    public bool HasSupportBuff => Time.time < supportUntil;
 
     public bool IsSlowed => slowTimeLeft > 0f;
     public bool HasDamageOverTime => dotTimeLeft > 0f;
@@ -77,6 +79,9 @@ public class EnemyStats : MonoBehaviour
     private float stunTimeLeft;
     private float vulnerabilityTimeLeft;
     private float damageTakenMultiplier = 1f;
+    private float supportUntil;
+    private float supportSpeed = 1f;
+    private float supportDamageTaken = 1f;
     private int dotDamagePerTick;
     private float dotTickInterval = 1f;
     private float dotTickTimer;
@@ -111,6 +116,7 @@ public class EnemyStats : MonoBehaviour
         stunTimeLeft = 0f;
         vulnerabilityTimeLeft = 0f;
         damageTakenMultiplier = 1f;
+        supportUntil = 0f;
         dotTimeLeft = 0f;
         dotDamagePerTick = 0;
         dotTickTimer = 0f;
@@ -224,13 +230,21 @@ public class EnemyStats : MonoBehaviour
         if (IsDead || amount <= 0)
             return;
 
-        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * damageTakenMultiplier));
+        float defense = HasSupportBuff ? supportDamageTaken : 1f;
+        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * damageTakenMultiplier * defense));
         currentHealth = Mathf.Max(0, currentHealth - finalDamage);
         UpdateHealthBar();
         OnDamaged?.Invoke(this);
 
         if (currentHealth <= 0)
             Die();
+    }
+
+    public void ApplySupportBuff(float duration, float moveMultiplier, float damageMultiplier)
+    {
+        supportSpeed = HasSupportBuff ? Mathf.Max(supportSpeed, moveMultiplier) : moveMultiplier;
+        supportDamageTaken = HasSupportBuff ? Mathf.Min(supportDamageTaken, damageMultiplier) : damageMultiplier;
+        supportUntil = Mathf.Max(supportUntil, Time.time + duration);
     }
 
     // Keeps the slider in step with this enemy: its max is this enemy's Max Health, its value is Current Health.

@@ -28,11 +28,39 @@ public class Tower : MonoBehaviour
     [SerializeField, Min(0)] private int purchaseCost;
     [SerializeField, Min(0)] private int upgradeInvestment;
     private TowerStats currentStats;
+    private float disruptedUntil;
+    private TowerNetVisual incomingNet;
+
+    public bool IsDisrupted => Time.time < disruptedUntil;
+    public bool CanReceiveNet => isActiveAndEnabled && !IsDisrupted && incomingNet == null;
+
+    public bool TryReserveNet(TowerNetVisual net)
+    {
+        if (!CanReceiveNet || net == null) return false;
+
+        incomingNet = net;
+        return true;
+    }
+
+    public void LandNet(TowerNetVisual net, float duration)
+    {
+        if (net == null || incomingNet != net || !isActiveAndEnabled || IsDisrupted) return;
+
+        disruptedUntil = Time.time + duration;
+        if (TryGetComponent(out TowerAbilityRuntime abilities))
+            abilities.Interrupt();
+    }
+
+    public void ReleaseNet(TowerNetVisual net)
+    {
+        if (incomingNet == net) incomingNet = null;
+    }
     private readonly System.Collections.Generic.List<LionRally> activeRallies = new System.Collections.Generic.List<LionRally>();
 
     private struct LionRally
     {
         public TowerPathAbilitySettings ability;
+        public Func<bool> castActive;
         public int tier;
         public float expiresAt;
     }
@@ -55,7 +83,7 @@ public class Tower : MonoBehaviour
             LionRally strongest = default;
             foreach (LionRally rally in activeRallies)
             {
-                if (rally.expiresAt > Time.time && rally.tier > strongest.tier)
+                if (rally.expiresAt > Time.time && rally.tier > strongest.tier && rally.castActive())
                     strongest = rally;
             }
 
@@ -69,9 +97,15 @@ public class Tower : MonoBehaviour
         }
     }
 
-    public void ApplyLionRally(TowerPathAbilitySettings ability, int tier)
+    public void ApplyLionRally(TowerPathAbilitySettings ability, int tier, Func<bool> castActive)
     {
-        activeRallies.Add(new LionRally { ability = ability, tier = tier, expiresAt = Time.time + ability.duration });
+        activeRallies.Add(new LionRally
+        {
+            ability = ability,
+            tier = tier,
+            expiresAt = Time.time + ability.duration,
+            castActive = castActive
+        });
     }
 
     /// <summary>First upgrade path (kept for compatibility with existing UI/scripts).</summary>
@@ -151,7 +185,7 @@ public class Tower : MonoBehaviour
     /// <summary>True if the given path (0 = first, 1 = second) has another upgrade to buy.</summary>
     public bool CanBuyUpgradeOnPath(int pathIndex)
     {
-        if (pathIndex < 0 || pathIndex >= tiersBought.Length)
+        if (IsDisrupted || pathIndex < 0 || pathIndex >= tiersBought.Length)
             return false;
 
         TowerPath selectedPath = GetPath(pathIndex);

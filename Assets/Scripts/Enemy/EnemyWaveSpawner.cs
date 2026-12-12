@@ -53,6 +53,7 @@ public class EnemyWaveSpawner : MonoBehaviour
     public int TotalWaves => waves != null ? waves.Count : 0;
     public float TimerRemaining => timerRemaining;
     public SplineContainer EnemyPath => path;
+    public bool IsPreparing => isPreparing;
     public bool HasFinishedWaves { get; private set; }
 
     private void OnEnable()
