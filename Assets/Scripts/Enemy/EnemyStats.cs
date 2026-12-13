@@ -28,6 +28,7 @@ public class EnemyStats : MonoBehaviour
     [Header("Rewards & Damage")]
     [Tooltip("Money the player gets when this enemy is killed.")]
     [SerializeField, Min(0)] private int reward = 1;
+    [SerializeField] private CurrencyPickup rewardPickup;
 
     [Tooltip("Damage this enemy deals to the player base when it reaches the end of its spline.")]
     [SerializeField, Min(0)] private int livesDamage = 1;
@@ -43,11 +44,12 @@ public class EnemyStats : MonoBehaviour
              "or one of its children.")]
     [SerializeField] private Slider healthBar;
 
-    public int MaxHealth => maxHealth;
+    public int MaxHealth => Mathf.RoundToInt(maxHealth * mafiaStatMultiplier);
     public float MoveSpeed => moveSpeed;
     public bool IsCamo => isCamo;
-    public int Reward => reward;
-    public int LivesDamage => livesDamage;
+    public int Reward => (int)Math.Min(int.MaxValue,
+        (long)Mathf.RoundToInt(reward * mafiaStatMultiplier) + (billionaire != null ? billionaire.TotalCashStolen : 0L));
+    public int LivesDamage => Mathf.RoundToInt(livesDamage * mafiaStatMultiplier);
     public float BodyRadius => bodyRadius;
 
     [Header("Runtime (for watching in Play Mode)")]
@@ -67,9 +69,13 @@ public class EnemyStats : MonoBehaviour
     public float SpeedMultiplier => speedMultiplier;
 
     /// <summary>Move speed with any slow applied. The path-following script should use this instead of MoveSpeed.</summary>
-    public float CurrentMoveSpeed => stunTimeLeft > 0f ? 0f :
-        moveSpeed * speedMultiplier * (HasSupportBuff ? supportSpeed : 1f);
-    public bool HasSupportBuff => Time.time < supportUntil;
+    public float CurrentMoveSpeed => stunTimeLeft > 0f || (miniBoss != null && miniBoss.HoldingPosition) ? 0f :
+        moveSpeed * speedMultiplier * Mathf.Max(
+            HasMafiaBuff ? mafiaSpeedMultiplier : 1f,
+            Mathf.Max(Time.time < supportUntil ? supportSpeed : 1f,
+                HasEmpoweredSupport ? empoweredSupportSpeed : 1f));
+    public bool HasSupportBuff => Time.time < supportUntil || HasEmpoweredSupport;
+    public bool HasEmpoweredSupport => Time.time < empoweredSupportUntil;
 
     public bool IsSlowed => slowTimeLeft > 0f;
     public bool HasDamageOverTime => dotTimeLeft > 0f;
@@ -82,6 +88,17 @@ public class EnemyStats : MonoBehaviour
     private float supportUntil;
     private float supportSpeed = 1f;
     private float supportDamageTaken = 1f;
+    private float empoweredSupportUntil;
+    private float empoweredSupportSpeed = 1f;
+    private float empoweredSupportDamageTaken = 1f;
+    private EnemyMiniBoss miniBoss;
+    private MafiaBoss mafiaBoss;
+    private BillionaireAbilities billionaire;
+    private float mafiaBuffUntil;
+    private float mafiaStatMultiplier = 1f;
+    private float mafiaSpeedMultiplier = 1f;
+    private float mafiaDamageTaken = 1f;
+    public bool HasMafiaBuff => mafiaBuffUntil > Time.time || (billionaire != null && billionaire.HasMafiaCharge);
     private int dotDamagePerTick;
     private float dotTickInterval = 1f;
     private float dotTickTimer;
@@ -101,6 +118,9 @@ public class EnemyStats : MonoBehaviour
 
     private void Awake()
     {
+        miniBoss = GetComponent<EnemyMiniBoss>();
+        mafiaBoss = GetComponent<MafiaBoss>();
+        billionaire = GetComponent<BillionaireAbilities>();
         // No slider assigned? Use one on this object or its children (e.g. a world-space canvas above the head).
         if (healthBar == null)
             healthBar = GetComponentInChildren<Slider>(true);
@@ -108,6 +128,8 @@ public class EnemyStats : MonoBehaviour
 
     private void OnEnable()
     {
+        mafiaBuffUntil = 0f;
+        mafiaStatMultiplier = mafiaSpeedMultiplier = mafiaDamageTaken = 1f;
         currentHealth = maxHealth;
         IsDead = false;
 
@@ -117,6 +139,7 @@ public class EnemyStats : MonoBehaviour
         vulnerabilityTimeLeft = 0f;
         damageTakenMultiplier = 1f;
         supportUntil = 0f;
+        empoweredSupportUntil = 0f;
         dotTimeLeft = 0f;
         dotDamagePerTick = 0;
         dotTickTimer = 0f;
@@ -136,6 +159,15 @@ public class EnemyStats : MonoBehaviour
     {
         if (IsDead)
             return;
+
+        if (mafiaBuffUntil > 0f && !HasMafiaBuff)
+        {
+            mafiaBuffUntil = 0f;
+            mafiaStatMultiplier = mafiaSpeedMultiplier = mafiaDamageTaken = 1f;
+            currentHealth = Mathf.Min(currentHealth, MaxHealth);
+            UpdateHealthBar();
+            OnDamaged?.Invoke(this);
+        }
 
         if (stunTimeLeft > 0f) stunTimeLeft = Mathf.Max(0f, stunTimeLeft - Time.deltaTime);
         if (vulnerabilityTimeLeft > 0f)
@@ -227,10 +259,13 @@ public class EnemyStats : MonoBehaviour
     /// <summary>Reduces health. Does nothing if the enemy is already dead.</summary>
     public void TakeDamage(int amount)
     {
-        if (IsDead || amount <= 0)
+        if (IsDead || amount <= 0 || (mafiaBoss != null && mafiaBoss.IsLanding))
             return;
 
-        float defense = HasSupportBuff ? supportDamageTaken : 1f;
+        float defense = Mathf.Min(
+            HasMafiaBuff ? mafiaDamageTaken : 1f,
+            Mathf.Min(Time.time < supportUntil ? supportDamageTaken : 1f,
+                HasEmpoweredSupport ? empoweredSupportDamageTaken : 1f));
         int finalDamage = Mathf.Max(1, Mathf.RoundToInt(amount * damageTakenMultiplier * defense));
         currentHealth = Mathf.Max(0, currentHealth - finalDamage);
         UpdateHealthBar();
@@ -240,11 +275,37 @@ public class EnemyStats : MonoBehaviour
             Die();
     }
 
+    public void ApplyMafiaBuff(float duration, float statsMultiplier = 1f, float movement = 1f, float damageTaken = 1f)
+    {
+        if (IsDead || duration <= 0f || HasMafiaBuff || HasEmpoweredSupport)
+            return;
+
+        int previousMaxHealth = MaxHealth;
+        mafiaBuffUntil = Time.time + duration;
+        mafiaStatMultiplier = statsMultiplier;
+        mafiaSpeedMultiplier = movement;
+        mafiaDamageTaken = damageTaken;
+        currentHealth = Mathf.Clamp(currentHealth + Mathf.Max(0, MaxHealth - previousMaxHealth), 0, MaxHealth);
+        UpdateHealthBar();
+        OnDamaged?.Invoke(this);
+    }
+
     public void ApplySupportBuff(float duration, float moveMultiplier, float damageMultiplier)
     {
-        supportSpeed = HasSupportBuff ? Mathf.Max(supportSpeed, moveMultiplier) : moveMultiplier;
-        supportDamageTaken = HasSupportBuff ? Mathf.Min(supportDamageTaken, damageMultiplier) : damageMultiplier;
+        bool alreadySupported = Time.time < supportUntil;
+        supportSpeed = alreadySupported ? Mathf.Max(supportSpeed, moveMultiplier) : moveMultiplier;
+        supportDamageTaken = alreadySupported ? Mathf.Min(supportDamageTaken, damageMultiplier) : damageMultiplier;
         supportUntil = Mathf.Max(supportUntil, Time.time + duration);
+    }
+
+    public void ApplyEmpoweredSupport(float duration, float moveMultiplier, float damageMultiplier)
+    {
+        if (IsDead || duration <= 0f || HasMafiaBuff || HasEmpoweredSupport)
+            return;
+
+        empoweredSupportUntil = Time.time + duration;
+        empoweredSupportSpeed = moveMultiplier;
+        empoweredSupportDamageTaken = damageMultiplier;
     }
 
     // Keeps the slider in step with this enemy: its max is this enemy's Max Health, its value is Current Health.
@@ -254,19 +315,52 @@ public class EnemyStats : MonoBehaviour
             return;
 
         healthBar.minValue = 0f;
-        healthBar.maxValue = maxHealth;
+        healthBar.maxValue = MaxHealth;
         healthBar.wholeNumbers = true;
         healthBar.value = currentHealth;
     }
 
     private void Die()
     {
+        if (IsDead)
+            return;
+
         IsDead = true;
-
-        // Leave the target list straight away so nothing can hit this enemy again this frame.
         Active.Remove(this);
-
+        DropReward();
         OnDied?.Invoke(this);
         Destroy(gameObject);
+    }
+
+    private void DropReward()
+    {
+        int amount = Reward;
+        if (amount <= 0)
+            return;
+
+        if (rewardPickup == null)
+        {
+            PlayerMoney.Instance?.Add(amount);
+            return;
+        }
+
+        int count = miniBoss != null ? Mathf.Min(8, amount) : 1;
+        int valuePerCoin = amount / count;
+        int extraCoins = amount % count;
+        Vector3 start = transform.position + Vector3.up * 0.2f;
+        float firstAngle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = firstAngle + i * Mathf.PI * 2f / count;
+            float scatter = count > 1 ? UnityEngine.Random.Range(0.8f, 1.5f) : 0.4f;
+            Vector3 landing = start + new Vector3(Mathf.Cos(angle) * scatter, 0f, Mathf.Sin(angle) * scatter);
+            CurrencyPickup coin = Instantiate(rewardPickup, start, Quaternion.identity);
+            if (coin.gameObject.scene != gameObject.scene)
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(coin.gameObject, gameObject.scene);
+            if (coin.TryGetComponent(out Collider hitbox))
+                hitbox.enabled = false;
+
+            coin.Initialize(valuePerCoin + (i < extraCoins ? 1 : 0), landing, autoCollect: true);
+        }
     }
 }

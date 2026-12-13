@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 /// <summary>
 /// A piece of currency dropped by a farm. It is collected simply by moving the mouse cursor near it:
@@ -35,6 +37,21 @@ public class CurrencyPickup : MonoBehaviour
 
     public int Value => value;
 
+    private const float EnemyCoinCollectDelay = 0.6f;
+    private static readonly HashSet<CurrencyPickup> pendingEnemyCoins = new();
+    private bool autoCollect;
+
+    public static bool HasPendingEnemyCoins(Scene scene)
+    {
+        foreach (CurrencyPickup coin in pendingEnemyCoins)
+        {
+            if (coin != null && coin.gameObject.scene == scene)
+                return true;
+        }
+
+        return false;
+    }
+
     private Vector3 startPosition;
     private Vector3 landPosition;
     private float dropTimer;
@@ -44,8 +61,12 @@ public class CurrencyPickup : MonoBehaviour
     private bool warnedNoCamera;
 
     /// <summary>Called by the farm right after spawning. Sets the worth and where the pickup lands.</summary>
-    public void Initialize(int amount, Vector3 landingPosition)
+    public void Initialize(int amount, Vector3 landingPosition, bool autoCollect = false)
     {
+        this.autoCollect = autoCollect;
+        if (autoCollect)
+            pendingEnemyCoins.Add(this);
+
         value = Mathf.Max(1, amount);
         startPosition = transform.position;
         landPosition = landingPosition;
@@ -59,7 +80,7 @@ public class CurrencyPickup : MonoBehaviour
             return;
 
         age += Time.deltaTime;
-        if (lifetime > 0f && age >= lifetime)
+        if (!autoCollect && lifetime > 0f && age >= lifetime)
         {
             Destroy(gameObject);
             return;
@@ -68,7 +89,7 @@ public class CurrencyPickup : MonoBehaviour
         if (dropping)
             UpdateDrop();
 
-        if (IsCursorNear())
+        if ((autoCollect && !dropping && age >= dropTime + EnemyCoinCollectDelay) || IsCursorNear())
             Collect();
     }
 
@@ -103,6 +124,7 @@ public class CurrencyPickup : MonoBehaviour
     private void Collect()
     {
         collected = true;
+        if (autoCollect) pendingEnemyCoins.Remove(this);
 
         if (PlayerMoney.Instance != null)
             PlayerMoney.Instance.Add(value);
@@ -111,6 +133,11 @@ public class CurrencyPickup : MonoBehaviour
 
         onCollected?.Invoke(value);
         Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (autoCollect) pendingEnemyCoins.Remove(this);
     }
 
     private Camera GetCamera()

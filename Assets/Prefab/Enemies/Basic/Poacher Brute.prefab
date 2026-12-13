@@ -154,11 +154,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2698bd8fb4b9bd146acfcb0aed3c3931, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyStats
-  maxHealth: 225
+  maxHealth: 270
   moveSpeed: 0.32
   isCamo: 0
-  reward: 3
-  livesDamage: 3
+  reward: 18
+  rewardPickup: {fileID: 5301860640818610863, guid: db43a4582dc13934fbe81b5fa05fcbce, type: 3}
+  livesDamage: 11
   bodyRadius: 0.72
   healthBar: {fileID: 0}
   currentHealth: 0
@@ -214,6 +215,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2c20d66c94941cf924938a9907f71a1, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyTraits
+  mafiaBuffRole: 2
   sprite: {fileID: 21300000, guid: d3adea2fbd5c435da354f2e76b3c143a, type: 3}
   walkSheet: {fileID: 2800000, guid: 22cab13cecf140cec9e20c065d926a13, type: 3}
   walkFrameRects:
@@ -222,6 +224,7 @@ MonoBehaviour:
   - {x: 54, y: 32, z: 521, w: 581}
   - {x: 729, y: 30, z: 473, w: 583}
   spriteSize: 4.4
+  restFootInset: 0.0004
   ability: 0
   abilityRadius: 4
   interval: 6

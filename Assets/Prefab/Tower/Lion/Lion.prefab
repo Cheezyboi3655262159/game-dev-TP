@@ -154,11 +154,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   baseStats:
-    damage: 1
+    damage: 12
     pierce: 1
     splashRadius: 0
     range: 7
-    attacksPerSecond: 1
+    attacksPerSecond: 1.35
     projectilesPerShot: 1
     projectileSpeed: 10
     canHitCamo: 0

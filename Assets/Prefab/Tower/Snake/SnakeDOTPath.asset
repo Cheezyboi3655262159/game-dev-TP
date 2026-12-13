@@ -16,39 +16,39 @@ MonoBehaviour:
   tiers:
   - upgradeName: Stronger Venom
     description: Increase damage dealt by each poison tick.
-    cost: 100
+    cost: 85
     changes:
     - stat: 11
       mode: 0
-      value: 1
+      value: 3
   - upgradeName: Lingering Poison
     description: Poison lasts longer after each hit.
-    cost: 175
+    cost: 130
     changes:
     - stat: 13
       mode: 0
       value: 1
   - upgradeName: Concentrated Toxin
     description: Increase damage dealt by each poison tick.
-    cost: 250
+    cost: 190
     changes:
     - stat: 11
       mode: 0
-      value: 2
+      value: 4
   - upgradeName: Rapid Poison
     description: Poison deals damage more frequently.
-    cost: 350
+    cost: 270
     changes:
     - stat: 12
       mode: 1
-      value: 0.8
+      value: 0.82
   - upgradeName: Deadly Venom
     description: Stronger, longer-lasting damage over time.
-    cost: 500
+    cost: 380
     changes:
     - stat: 11
       mode: 0
-      value: 3
+      value: 5
     - stat: 13
       mode: 0
-      value: 2
+      value: 1.5

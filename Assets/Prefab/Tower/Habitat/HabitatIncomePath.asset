@@ -16,35 +16,35 @@ MonoBehaviour:
   tiers:
   - upgradeName: Larger Coin Payout
     description: Each payout is worth more.
-    cost: 100
+    cost: 110
     changes:
     - stat: 8
       mode: 0
-      value: 5
+      value: 8
   - upgradeName: Faster Production
     description: Habitat produces coins more often.
-    cost: 175
+    cost: 160
     changes:
     - stat: 9
       mode: 1
-      value: 0.85
+      value: 0.88
   - upgradeName: Improved Coin Payout
     description: Increase the value of each payout.
-    cost: 250
+    cost: 225
     changes:
     - stat: 8
       mode: 0
-      value: 10
+      value: 12
   - upgradeName: Efficient Production
     description: Further reduce the time between payouts.
-    cost: 350
+    cost: 315
     changes:
     - stat: 9
       mode: 1
-      value: 0.8
+      value: 0.84
   - upgradeName: Premium Coins
     description: Greatly increase the value of each payout.
-    cost: 500
+    cost: 450
     changes:
     - stat: 8
       mode: 0

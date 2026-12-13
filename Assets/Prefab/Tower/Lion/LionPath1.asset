@@ -12,61 +12,58 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
   m_Name: LionPath1
   m_EditorClassIdentifier: Assembly-CSharp::TowerPath
-  pathName: New Path
+  pathName: Lion Claw Mastery
   tiers:
-  - upgradeName: Dmg, range, and peirce
-    description: 
+  - upgradeName: Sharp Claws
+    description: Increase melee damage and range.
     cost: 100
     changes:
     - stat: 0
       mode: 0
-      value: 5
+      value: 4
     - stat: 3
       mode: 0
-      value: 5
-    - stat: 1
-      mode: 0
-      value: 2
-  - upgradeName: Dmg and Attack speed
-    description: 
-    cost: 100
+      value: 0.6
+  - upgradeName: Quick Claws
+    description: Increase damage and attack speed.
+    cost: 145
     changes:
     - stat: 0
       mode: 0
-      value: 5
+      value: 4
     - stat: 4
       mode: 0
-      value: 1
-  - upgradeName: Peirce and range
-    description: 
-    cost: 100
-    changes:
-    - stat: 1
-      mode: 0
-      value: 2
-    - stat: 3
-      mode: 0
-      value: 5
-  - upgradeName: Dmg and peirce
-    description: 
-    cost: 100
+      value: 0.2
+  - upgradeName: Long Reach
+    description: Increase melee damage and reach.
+    cost: 210
     changes:
     - stat: 0
       mode: 0
-      value: 15
-    - stat: 1
+      value: 7
+    - stat: 3
       mode: 0
-      value: 1
-  - upgradeName: dmg, range, attack peed
-    description: 
-    cost: 100
+      value: 0.6
+  - upgradeName: Rending Claws
+    description: Attack harder and faster.
+    cost: 300
     changes:
     - stat: 0
       mode: 0
-      value: 5
-    - stat: 3
-      mode: 0
-      value: 3
+      value: 10
     - stat: 4
       mode: 0
-      value: 1
+      value: 0.15
+  - upgradeName: Apex Hunter
+    description: Increase damage, attack speed, and range.
+    cost: 430
+    changes:
+    - stat: 0
+      mode: 0
+      value: 12
+    - stat: 4
+      mode: 0
+      value: 0.3
+    - stat: 3
+      mode: 0
+      value: 0.5

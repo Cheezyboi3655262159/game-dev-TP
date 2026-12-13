@@ -46,6 +46,7 @@ public class EnemyPathFollower : MonoBehaviour
     private float pathLength;
     private bool reachedEnd;
     private bool started;
+    private float startingDistance;
 
     private void Awake()
     {
@@ -62,9 +63,10 @@ public class EnemyPathFollower : MonoBehaviour
     /// Gives this enemy a path to follow and puts it at the start. Call it right after spawning
     /// (a spawner script will do this).
     /// </summary>
-    public void SetPath(SplineContainer container)
+    public void SetPath(SplineContainer container, float distanceFromStart = 0f)
     {
         splineContainer = container;
+        startingDistance = distanceFromStart;
 
         if (started)
             ResetToStart();
@@ -83,12 +85,16 @@ public class EnemyPathFollower : MonoBehaviour
             return;
 
         pathLength = splineContainer.CalculateLength();
-        transform.position = EvaluateWorldPosition(0f) + positionOffset;
+        distanceTravelled = Mathf.Clamp(startingDistance, 0f, pathLength);
+        t = pathLength > 0f ? distanceTravelled / pathLength : 0f;
+        pathPosition = t;
+        stats.PathProgress = distanceTravelled;
+        transform.position = EvaluateWorldPosition(t) + positionOffset;
     }
 
     private void Update()
     {
-        if (reachedEnd || pathLength <= 0f || !HasValidPath())
+        if (stats.IsDead || reachedEnd || pathLength <= 0f || !HasValidPath())
             return;
 
         // CurrentMoveSpeed already includes any slow on this enemy.

@@ -14,13 +14,37 @@ public class EnemyHealthBar : MonoBehaviour
     [SerializeField] private Color injuredColor = new Color(0.95f, 0.12f, 0.08f, 1f);
 
     private EnemyStats stats;
+    private EnemyTraits traits;
     private Canvas healthCanvas;
     private Image fillImage;
     private RectTransform fillRect;
 
+    public void SetVisible(bool visible)
+    {
+        if (healthCanvas != null) healthCanvas.gameObject.SetActive(visible);
+    }
+
+    public void SetBossIcon(Sprite portrait)
+    {
+        if (healthCanvas == null || portrait == null) return;
+
+        GameObject icon = new GameObject("Boss Portrait", typeof(RectTransform), typeof(Image));
+        icon.transform.SetParent(healthCanvas.transform, false);
+        RectTransform rect = (RectTransform)icon.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = new Vector2(-16f, 0f);
+        rect.sizeDelta = new Vector2(31f, 31f);
+        Image image = icon.GetComponent<Image>();
+        image.sprite = portrait;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        healthCanvas.sortingOrder = 3;
+    }
+
     private void Awake()
     {
         stats = GetComponent<EnemyStats>();
+        traits = GetComponent<EnemyTraits>();
         CreateChildCanvas();
     }
 
@@ -45,7 +69,9 @@ public class EnemyHealthBar : MonoBehaviour
         Camera viewCamera = Camera.main;
         if (viewCamera == null) return;
         if (healthCanvas.worldCamera == null) healthCanvas.worldCamera = viewCamera;
-        healthCanvas.transform.position = transform.TransformPoint(localOffset) + viewCamera.transform.up * screenLift;
+        float footingLift = traits != null ? traits.FootAlignmentLift : 0f;
+        healthCanvas.transform.position = transform.TransformPoint(localOffset) +
+            viewCamera.transform.up * (screenLift + footingLift);
         healthCanvas.transform.rotation = Quaternion.LookRotation(viewCamera.transform.position - healthCanvas.transform.position, viewCamera.transform.up);
     }
 

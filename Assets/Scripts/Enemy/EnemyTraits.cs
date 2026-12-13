@@ -5,12 +5,19 @@ using UnityEngine;
 public sealed class EnemyTraits : MonoBehaviour
 {
     private enum Ability { None, DisruptTower, RallyEnemies }
+    private enum MafiaBuffRole { Normal, Runner, Brute }
+    [SerializeField] private MafiaBuffRole mafiaBuffRole;
 
     [SerializeField] private Sprite sprite;
     [SerializeField] private Texture2D walkSheet;
     [Tooltip("Walk poses in playback order. Each entry is x, y, width, and height in sheet pixels.")]
     [SerializeField] private Vector4[] walkFrameRects;
+    [SerializeField, Min(0)] private int walkFrameCount;
+    [SerializeField] private int idleFrameIndex = -1;
+    [SerializeField] private int attackFrameIndex = -1;
     [SerializeField, Min(0.1f)] private float spriteSize = 1.6f;
+    [Tooltip("Fraction of the idle sprite below its feet.")]
+    [SerializeField, Range(0f, 1f)] private float restFootInset = 0.008f;
     [SerializeField] private Ability ability;
     [Tooltip("Support buff radius. Disruptor nets can target any tower in the level.")]
     [SerializeField, Min(0f)] private float abilityRadius = 4f;
@@ -22,11 +29,17 @@ public sealed class EnemyTraits : MonoBehaviour
 
     private const float DisruptWindup = 0.28f;
     private const float CastFollowThrough = 0.32f;
+    private const float SheetFootInset = 0.008f;
+    private const int MaxEmpoweredRallyTargets = 2;
+    private readonly List<EnemyStats> empoweredRallyTargets = new(MaxEmpoweredRallyTargets);
     private static readonly Color DisruptColor = new Color(0.78f, 0.29f, 1f);
     private static readonly Color RallyColor = new Color(0.48f, 1f, 0.56f);
     private static readonly Dictionary<Texture2D, Sprite[]> WalkFramesBySheet = new();
 
     private EnemyStats stats;
+    private EnemyMiniBoss miniBoss;
+    private MafiaBoss mafiaBoss;
+    private BillionaireAbilities billionaire;
     private SpriteRenderer visual;
     private Vector3 priorPosition;
     private float nextPulse;
@@ -39,9 +52,20 @@ public sealed class EnemyTraits : MonoBehaviour
     private Tower pendingTower;
     private Tower thrownNetTarget;
 
+    public Sprite RestingSprite => sprite;
+    public bool UsesMafiaCharge => billionaire != null;
+    public float FootAlignmentLift => sprite == null ? 0f :
+        -FootY(sprite, HasFrame(idleFrameIndex) ? SheetFootInset : restFootInset) * restScale;
+
     private void Awake()
     {
         stats = GetComponent<EnemyStats>();
+        miniBoss = GetComponent<EnemyMiniBoss>();
+        mafiaBoss = GetComponent<MafiaBoss>();
+        billionaire = GetComponent<BillionaireAbilities>();
+        LoadWalkFrames();
+        bool idleFromSheet = HasFrame(idleFrameIndex);
+        if (idleFromSheet) sprite = walkFrames[idleFrameIndex];
         if (sprite == null) return;
 
         GameObject art = new GameObject("Poacher Sprite");
@@ -50,9 +74,8 @@ public sealed class EnemyTraits : MonoBehaviour
         visual.sprite = sprite;
         visual.sortingOrder = 2;
         Vector3 size = sprite.bounds.size;
-        restScale = spriteSize / Mathf.Max(size.x, size.y);
+        restScale = idleFromSheet ? walkScale : spriteSize / Mathf.Max(size.x, size.y);
         art.transform.localScale = Vector3.one * restScale;
-        LoadWalkFrames();
         if (TryGetComponent(out MeshRenderer placeholder)) placeholder.enabled = false;
     }
 
@@ -95,6 +118,8 @@ public sealed class EnemyTraits : MonoBehaviour
         walkScale = spriteSize / largest;
     }
 
+    private bool HasFrame(int index) => walkFrames != null && index >= 0 && index < walkFrames.Length;
+
     private void OnEnable()
     {
         priorPosition = transform.position;
@@ -122,7 +147,7 @@ public sealed class EnemyTraits : MonoBehaviour
         if (!rallied) return;
 
         castHitTime = Time.time;
-        TowerCombatEffects.EnemyRally(transform.position, abilityRadius);
+        TowerCombatEffects.EnemyRally(transform.position, CurrentRallyRadius);
     }
 
     private void UpdateDisruption()
@@ -137,7 +162,7 @@ public sealed class EnemyTraits : MonoBehaviour
                 target = FindRandomTower();
 
             Vector3 start = visual != null ? visual.transform.position : transform.position;
-            if (TowerNetVisual.TryThrow(start, target, duration))
+            if (TowerNetVisual.TryThrow(start, target, duration, stats.HasMafiaBuff))
             {
                 thrownNetTarget = target;
                 nextPulse = Time.time + interval;
@@ -175,10 +200,79 @@ public sealed class EnemyTraits : MonoBehaviour
         return chosen;
     }
 
+    public string ApplyMafiaBuff(float seconds)
+    {
+        if (billionaire != null)
+        {
+            return billionaire.TryChargeFromMafia() ? "The Billionaire's next attack is empowered" : null;
+        }
+
+        if (ability != Ability.None)
+        {
+            stats.ApplyMafiaBuff(seconds);
+            return ability == Ability.DisruptTower
+                ? "Disruptor buffed  |  Nets draw allied tower fire"
+                : "Buffer buffed  |  Double boost and +50% range";
+        }
+
+        switch (mafiaBuffRole)
+        {
+            case MafiaBuffRole.Runner:
+                stats.ApplyMafiaBuff(seconds, movement: 2f);
+                return "Fast enemy buffed  |  Double movement speed";
+            case MafiaBuffRole.Brute:
+                stats.ApplyMafiaBuff(seconds, damageTaken: 0.75f);
+                return "Slow enemy buffed  |  25% less damage taken";
+            default:
+                stats.ApplyMafiaBuff(seconds, statsMultiplier: 1.5f, movement: 1.5f);
+                return "Normal enemy buffed  |  +50% to stats";
+        }
+    }
+
+    private float CurrentRallyRadius => abilityRadius * (stats.HasMafiaBuff ? 1.5f : 1f);
+
+    private bool RallyEmpoweredEnemies(float radiusSquared)
+    {
+        empoweredRallyTargets.RemoveAll(enemy => enemy == null || enemy.IsDead || !enemy.HasEmpoweredSupport);
+        bool rallied = false;
+        while (empoweredRallyTargets.Count < MaxEmpoweredRallyTargets)
+        {
+            EnemyStats closest = null;
+            float closestDistance = radiusSquared;
+            foreach (EnemyStats enemy in EnemyStats.Active)
+            {
+                if (enemy == null || enemy == stats || enemy.IsDead || enemy.HasMafiaBuff ||
+                    enemy.HasEmpoweredSupport || enemy.gameObject.scene != gameObject.scene ||
+                    enemy.TryGetComponent<EnemyMiniBoss>(out _))
+                    continue;
+
+                float distance = GroundDistanceSquared(transform.position, enemy.transform.position);
+                if (distance <= closestDistance)
+                {
+                    closest = enemy;
+                    closestDistance = distance;
+                }
+            }
+
+            if (closest == null)
+                break;
+
+            closest.ApplyEmpoweredSupport(duration, 1f + (allySpeedMultiplier - 1f) * 2f,
+                Mathf.Max(0.1f, 1f - (1f - allyDamageTaken) * 2f));
+            empoweredRallyTargets.Add(closest);
+            rallied = true;
+        }
+        return rallied;
+    }
+
     private bool RallyNearbyEnemies()
     {
         bool rallied = false;
-        float radiusSquared = abilityRadius * abilityRadius;
+        float radius = CurrentRallyRadius;
+        float radiusSquared = radius * radius;
+        if (stats.HasMafiaBuff)
+            return RallyEmpoweredEnemies(radiusSquared);
+
         foreach (EnemyStats enemy in EnemyStats.Active)
         {
             if (enemy == null || enemy == stats || enemy.IsDead ||
@@ -209,7 +303,7 @@ public sealed class EnemyTraits : MonoBehaviour
         float speed = stats.CurrentMoveSpeed;
         bool moving = speed > 0f && movement.sqrMagnitude > 0.0000001f;
         bool running = moving && speed >= runSpeedThreshold;
-        float gaitRate = running ? 2.9f : 1.65f;
+        float gaitRate = running ? 2.9f : miniBoss != null ? 1.05f : 1.65f;
         if (moving)
             stepPhase = Mathf.Repeat(stepPhase + Time.deltaTime * gaitRate, 1f);
         float direction = faceLeft ? -1f : 1f;
@@ -219,21 +313,39 @@ public sealed class EnemyTraits : MonoBehaviour
         float release = casting && castAge >= 0f ? 1f - castAge / CastFollowThrough : 0f;
         float lean = direction * (step * (running ? 5f : 3f) - (running ? 13f : 0f) + 10f * windup - 16f * release);
         bool useWalkFrames = moving && !casting && walkFrames != null;
-        int frame = useWalkFrames ? Mathf.Min((int)(stepPhase * walkFrames.Length), walkFrames.Length - 1) : 0;
-        visual.sprite = useWalkFrames ? walkFrames[frame] : sprite;
-        float scale = useWalkFrames ? walkScale : restScale;
+        bool useAttackPose = miniBoss != null && miniBoss.ShowAttackPose && HasFrame(attackFrameIndex);
+        int frameCount = useWalkFrames
+            ? (walkFrameCount > 0 ? Mathf.Min(walkFrameCount, walkFrames.Length) : walkFrames.Length)
+            : 0;
+        int frame = useWalkFrames ? Mathf.Min((int)(stepPhase * frameCount), frameCount - 1) : 0;
+        Sprite mafiaPose = mafiaBoss != null ? mafiaBoss.CastPose : null;
+        visual.sprite = mafiaPose != null ? mafiaPose :
+            useAttackPose ? walkFrames[attackFrameIndex] : useWalkFrames ? walkFrames[frame] : sprite;
+        bool fromSheet = useWalkFrames || useAttackPose;
+        float scale = fromSheet ? walkScale : restScale;
         if (useWalkFrames) bob *= 0.35f;
 
-        visual.transform.rotation = view.rotation * Quaternion.Euler(0f, 0f, lean);
-        visual.transform.position = transform.position - view.forward * 0.15f +
-            view.up * (bob - 0.09f * windup + 0.1f * release) + view.right * (direction * 0.13f * release);
-        visual.transform.localScale = new Vector3(
+        Transform art = visual.transform;
+        art.rotation = view.rotation * Quaternion.Euler(0f, 0f, lean);
+        art.localScale = new Vector3(
             direction * scale * (1f + 0.09f * windup),
-            scale * (1f - 0.12f * windup + 0.08f * release), scale);
+            scale * (1f - 0.12f * windup + 0.08f * release + bob / spriteSize), scale);
 
-        Color tint = stats.HasSupportBuff ? new Color(0.77f, 1f, 0.78f) : Color.white;
+        float footInset = fromSheet || HasFrame(idleFrameIndex) ? SheetFootInset : restFootInset;
+        Vector3 feet = art.TransformVector(Vector3.up * FootY(visual.sprite, footInset));
+        float landingHeight = mafiaBoss != null ? mafiaBoss.VisualHeight : 0f;
+        art.position = transform.position - feet - view.forward * 0.15f + view.up * landingHeight;
+
+        Color tint = stats.HasMafiaBuff ? new Color(1f, 0.81f, 0.52f) :
+            stats.HasSupportBuff ? new Color(0.77f, 1f, 0.78f) : Color.white;
         tint = Color.Lerp(tint, ability == Ability.DisruptTower ? DisruptColor : RallyColor, (windup + release) * 0.65f);
         visual.color = tint;
+    }
+
+    private static float FootY(Sprite frame, float inset)
+    {
+        Bounds bounds = frame.bounds;
+        return bounds.min.y + bounds.size.y * inset;
     }
 
     private static float GroundDistanceSquared(Vector3 first, Vector3 second)

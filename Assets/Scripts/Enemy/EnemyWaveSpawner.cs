@@ -14,6 +14,8 @@ public class EnemyWaveSpawner : MonoBehaviour
         public GameObject enemyPrefab;
         [Min(0)] public int count = 5;
         [Min(0f)] public float spawnInterval = 1f;
+        [Tooltip("Additional delay after the previous group before this group begins.")]
+        [Min(0f)] public float delayBeforeGroup;
     }
 
     [System.Serializable]
@@ -22,6 +24,10 @@ public class EnemyWaveSpawner : MonoBehaviour
         [Tooltip("Fixed time before the next wave starts. The next wave begins when this reaches zero or Skip is pressed.")]
         [Min(1f)] public float duration = 60f;
         public List<EnemyGroup> enemies = new List<EnemyGroup>();
+        [Tooltip("Optional boss that spawns as the wave begins.")]
+        public GameObject bossAtStart;
+        [Tooltip("Optional boss that spawns as the wave ends, including when the wave is skipped.")]
+        public GameObject bossAtEnd;
     }
 
     [Header("Spawner")]
@@ -34,6 +40,8 @@ public class EnemyWaveSpawner : MonoBehaviour
     [SerializeField] private List<Wave> waves = new List<Wave>();
     [SerializeField, Min(0f)] private float delayBetweenGroups = 0f;
     [SerializeField, Min(0f)] private float skipLockoutSeconds = 30f;
+    [Tooltip("In Unity Play Mode, let Skip end preparation or advance to the next wave immediately.")]
+    [SerializeField] private bool immediateSkipInEditor = true;
 
     [Header("Main UI Canvas")]
     [SerializeField] private Text waveCounterLabel;
@@ -48,6 +56,7 @@ public class EnemyWaveSpawner : MonoBehaviour
     private bool skipRequested;
     private bool isPreparing;
     private int lastDisplayedSecond = -1;
+    private readonly Dictionary<GameObject, int> bossEncounters = new();
 
     public int CurrentWave => isPreparing ? 0 : currentWaveIndex < 0 ? 0 : Mathf.Min(currentWaveIndex + 1, TotalWaves);
     public int TotalWaves => waves != null ? waves.Count : 0;
@@ -93,10 +102,13 @@ public class EnemyWaveSpawner : MonoBehaviour
     public void StartWaves()
     {
         if (waveRoutine == null && isActiveAndEnabled && !HasFinishedWaves)
+        {
+            bossEncounters.Clear();
             waveRoutine = StartCoroutine(RunWaves());
+        }
     }
 
-    /// <summary>Skips the current wave after its skip lockout has elapsed.</summary>
+    /// <summary>Advances the countdown when the Skip button is available.</summary>
     public void SkipToNextWave()
     {
         if (CanSkipCurrentWave())
@@ -105,8 +117,15 @@ public class EnemyWaveSpawner : MonoBehaviour
 
     private bool CanSkipCurrentWave()
     {
-        if (Time.timeScale == 0f || waveRoutine == null || isPreparing || timerRemaining <= 0f ||
-            currentWaveIndex < 0 || currentWaveIndex >= waves.Count)
+        if (Time.timeScale == 0f || waveRoutine == null || skipRequested || timerRemaining <= 0f)
+            return false;
+
+        bool currentWaveHasBoss = currentWaveIndex >= 0 && currentWaveIndex < TotalWaves &&
+            waves[currentWaveIndex]?.bossAtEnd != null;
+        if (Application.isEditor && immediateSkipInEditor && (currentWaveIndex < TotalWaves - 1 || currentWaveHasBoss))
+            return true;
+
+        if (isPreparing || !waveSpawningFinished || currentWaveIndex < 0 || currentWaveIndex >= TotalWaves)
             return false;
 
         float elapsed = currentCountdownDuration - timerRemaining;
@@ -124,16 +143,21 @@ public class EnemyWaveSpawner : MonoBehaviour
             Wave wave = waves[currentWaveIndex];
             if (wave != null)
             {
+                if (wave.bossAtStart != null)
+                    SpawnEnemy(wave.bossAtStart);
+
                 waveSpawningFinished = false;
                 spawnRoutine = StartCoroutine(SpawnWave(wave));
             }
 
             float duration = wave != null ? wave.duration : 1f;
             yield return RunCountdown(duration);
+            bool skipped = skipRequested;
+            skipRequested = false;
 
             if (spawnRoutine != null)
             {
-                if (currentWaveIndex == waves.Count - 1)
+                if (currentWaveIndex == waves.Count - 1 && !skipped)
                 {
                     while (!waveSpawningFinished)
                         yield return null;
@@ -144,6 +168,9 @@ public class EnemyWaveSpawner : MonoBehaviour
                 }
                 spawnRoutine = null;
             }
+
+            if (wave?.bossAtEnd != null)
+                SpawnEnemy(wave.bossAtEnd);
         }
 
         currentWaveIndex = waves.Count;
@@ -169,7 +196,6 @@ public class EnemyWaveSpawner : MonoBehaviour
         }
 
         timerRemaining = 0f;
-        skipRequested = false;
         RefreshWaveUI(true);
     }
 
@@ -179,6 +205,9 @@ public class EnemyWaveSpawner : MonoBehaviour
         {
             EnemyGroup group = wave.enemies[groupIndex];
             if (group == null || group.enemyPrefab == null || group.count <= 0) continue;
+
+            if (group.delayBeforeGroup > 0f)
+                yield return new WaitForSeconds(group.delayBeforeGroup);
 
             for (int i = 0; i < group.count; i++)
             {
@@ -217,12 +246,12 @@ public class EnemyWaveSpawner : MonoBehaviour
             skipWaveButton.interactable = CanSkipCurrentWave();
     }
 
-    private void SpawnEnemy(GameObject prefab)
+    internal bool SpawnEnemy(GameObject prefab)
     {
         if (path == null || path.Spline == null || path.Spline.Count < 2)
         {
             Debug.LogError("EnemyWaveSpawner needs a Spline Container with a path containing at least two knots.", this);
-            return;
+            return false;
         }
 
         Vector3 position = spawnPoint != null
@@ -233,9 +262,25 @@ public class EnemyWaveSpawner : MonoBehaviour
         if (follower == null)
         {
             Debug.LogError($"Enemy prefab '{prefab.name}' has no EnemyPathFollower component.", enemy);
-            return;
+            Destroy(enemy);
+            return false;
         }
 
-        follower.SetPath(path);
+        if (enemy.TryGetComponent(out MafiaBoss mafia))
+        {
+            mafia.SetSpawner(this);
+            follower.SetPath(path, mafia.DistanceFromEntrance);
+        }
+        else
+        {
+            follower.SetPath(path);
+        }
+        if (enemy.TryGetComponent(out EnemyMiniBoss boss))
+        {
+            bossEncounters.TryGetValue(prefab, out int previousEncounters);
+            boss.SetEncounter(previousEncounters + 1);
+            bossEncounters[prefab] = previousEncounters + 1;
+        }
+        return true;
     }
 }

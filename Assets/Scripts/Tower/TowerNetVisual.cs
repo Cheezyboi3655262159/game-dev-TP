@@ -15,7 +15,7 @@ public sealed class TowerNetVisual : MonoBehaviour
         }
     }
 
-    public static bool TryThrow(Vector3 start, Tower target, float disableDuration)
+    public static bool TryThrow(Vector3 start, Tower target, float disableDuration, bool redirectsAttacks = false)
     {
         if (target == null || !target.CanReceiveNet) return false;
 
@@ -33,11 +33,11 @@ public sealed class TowerNetVisual : MonoBehaviour
         renderer.sprite = NetSprite;
         renderer.sharedMaterial = TowerCombatEffects.OverlayMaterial;
         renderer.sortingOrder = 12;
-        effect.StartCoroutine(effect.Fly(start, target, disableDuration));
+        effect.StartCoroutine(effect.Fly(start, target, disableDuration, redirectsAttacks));
         return true;
     }
 
-    private IEnumerator Fly(Vector3 start, Tower target, float disableDuration)
+    private IEnumerator Fly(Vector3 start, Tower target, float disableDuration, bool redirectsAttacks)
     {
         if (target == null)
         {
@@ -69,7 +69,7 @@ public sealed class TowerNetVisual : MonoBehaviour
         }
 
         if (target != null)
-            target.LandNet(this, disableDuration);
+            target.LandNet(this, disableDuration, redirectsAttacks);
 
         Destroy(gameObject);
     }

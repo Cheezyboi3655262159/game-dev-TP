@@ -27,14 +27,16 @@ public class Projectile : MonoBehaviour
     private float maxDistance;
     private float travelled;
     private bool initialized;
+    private Vector3? nettedTowerImpact;
 
     // Enemies this projectile has already hit, so one projectile can't hit the same enemy twice.
     private readonly HashSet<EnemyStats> alreadyHit = new HashSet<EnemyStats>();
 
     /// <summary>Called by TowerAttack right after spawning. Copies the values it needs from the tower's stats.</summary>
-    public void Initialize(Vector3 shotDirection, TowerStats stats, LayerMask targetLayers)
+    public void Initialize(Vector3 shotDirection, TowerStats stats, LayerMask targetLayers, Vector3? nettedTowerImpact = null)
     {
         this.targetLayers = targetLayers;
+        this.nettedTowerImpact = nettedTowerImpact;
         direction = shotDirection.sqrMagnitude > 0.0001f ? shotDirection.normalized : transform.forward;
         damage = stats.damage;
         pierceLeft = Mathf.Max(1, stats.pierce);
@@ -65,6 +67,17 @@ public class Projectile : MonoBehaviour
             return;
 
         float step = speed * Time.deltaTime;
+        if (nettedTowerImpact is Vector3 impact)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, impact, step);
+            if ((transform.position - impact).sqrMagnitude < 0.000001f || step <= 0f)
+            {
+                TowerCombatEffects.FeatherImpact(flightSprite, impact, direction);
+                Destroy(gameObject);
+            }
+            return;
+        }
+
         Vector3 start = transform.position;
         Vector3 end = start + direction * step;
 

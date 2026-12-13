@@ -55,18 +55,31 @@ public class ProjectileAttack : TowerAttackBase
             float angle = (i - (count - 1) * 0.5f) * spreadAngle;
             Vector3 shotDirection = Quaternion.AngleAxis(angle, Vector3.up) * direction;
 
-            GameObject instance = Instantiate(projectilePrefab, origin, Quaternion.LookRotation(shotDirection));
-
-            Projectile projectile = instance.GetComponent<Projectile>();
-            if (projectile == null)
-            {
-                Debug.LogWarning($"[ProjectileAttack] '{name}': the Projectile Prefab has no Projectile component.", this);
-                Destroy(instance);
+            if (!Launch(origin, shotDirection, stats))
                 return;
-            }
-
-            projectile.Initialize(shotDirection, stats, enemyLayer);
         }
+    }
+
+    protected override void AttackNettedTower(Vector3 targetPosition, TowerStats stats)
+    {
+        Vector3 origin = firePoint.position;
+        Vector3 offset = targetPosition - origin;
+        Vector3 direction = offset.sqrMagnitude > 0.0001f ? offset.normalized : transform.forward;
+        Launch(origin, direction, stats, targetPosition);
+    }
+
+    private bool Launch(Vector3 origin, Vector3 direction, TowerStats stats, Vector3? nettedTowerImpact = null)
+    {
+        GameObject instance = Instantiate(projectilePrefab, origin, Quaternion.LookRotation(direction));
+        if (!instance.TryGetComponent(out Projectile projectile))
+        {
+            Debug.LogWarning($"[ProjectileAttack] '{name}': the Projectile Prefab has no Projectile component.", this);
+            Destroy(instance);
+            return false;
+        }
+
+        projectile.Initialize(direction, stats, enemyLayer, nettedTowerImpact);
+        return true;
     }
 
     private Vector3 GetAimOffset(EnemyStats target, TowerStats stats, Vector3 origin)

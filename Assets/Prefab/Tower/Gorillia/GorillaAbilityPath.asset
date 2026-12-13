@@ -16,49 +16,49 @@ MonoBehaviour:
   tiers:
   - upgradeName: Heavy Fists
     description: Increase melee damage.
-    cost: 150
+    cost: 115
     changes:
     - stat: 0
       mode: 0
-      value: 8
+      value: 5
   - upgradeName: Grounded Stance
     description: Increase range and pierce.
-    cost: 225
+    cost: 165
     changes:
     - stat: 3
       mode: 0
-      value: 1
+      value: 0.75
     - stat: 1
       mode: 0
       value: 1
   - upgradeName: Tremor Force
     description: Improve damage and attack speed.
-    cost: 325
+    cost: 230
     changes:
     - stat: 0
       mode: 0
-      value: 10
+      value: 7
     - stat: 4
       mode: 0
-      value: 0.5
+      value: 0.2
   - upgradeName: Ground Slam
     description: Unlock an area slam that damages and stuns enemies.
-    cost: 450
+    cost: 325
     changes: []
   - upgradeName: Quake Slam
     description: Strengthen the slam damage, radius, and stun.
-    cost: 650
+    cost: 450
     changes: []
   tier4Ability:
     abilityType: 2
     abilityName: Ground Slam
     description: Send a damaging shockwave across the Gorilla's attack range.
-    cooldown: 20
+    cooldown: 23
     radius: 5
     duration: 4
     pulseInterval: 0.5
-    damage: 20
-    stunDuration: 1
+    damage: 85
+    stunDuration: 1.3
     damageTakenMultiplier: 1.25
     dotDamagePerTick: 3
     dotTickInterval: 0.5
@@ -77,12 +77,12 @@ MonoBehaviour:
     abilityType: 2
     abilityName: Quake Slam
     description: Send a stronger shockwave that stuns enemies for longer.
-    cooldown: 20
+    cooldown: 22
     radius: 5
     duration: 4
     pulseInterval: 0.5
-    damage: 50
-    stunDuration: 2
+    damage: 155
+    stunDuration: 2.1
     damageTakenMultiplier: 1.25
     dotDamagePerTick: 3
     dotTickInterval: 0.5

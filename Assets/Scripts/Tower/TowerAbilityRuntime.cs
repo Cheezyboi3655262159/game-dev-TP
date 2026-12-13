@@ -21,7 +21,7 @@ public class TowerAbilityRuntime : MonoBehaviour
         return path != null ? path.GetAbilityForTiersBought(Tower.GetTiersBought(pathIndex)) : null;
     }
     public float GetCooldown(int pathIndex) => pathIndex >= 0 && pathIndex < cooldowns.Length ? cooldowns[pathIndex] : 0f;
-    public bool CanUse(int pathIndex) => !Tower.IsDisrupted && GetAbility(pathIndex) != null && GetCooldown(pathIndex) <= 0f;
+    public bool CanUse(int pathIndex) => !Tower.IsDisabled && GetAbility(pathIndex) != null && GetCooldown(pathIndex) <= 0f;
 
     public void Interrupt()
     {

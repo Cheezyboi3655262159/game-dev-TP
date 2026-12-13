@@ -70,7 +70,7 @@ public class FarmIncome : MonoBehaviour
 
     private void Update()
     {
-        if (tower.IsDisrupted) return;
+        if (tower.IsDisabled) return;
 
         TowerStats stats = tower.CurrentStats;
 

@@ -164,10 +164,11 @@ public class TowerPlacementController : MonoBehaviour
     {
         if (Time.timeScale == 0f) return;
 
-        if (selectedTower != null && selectedTower.IsDisrupted)
+        if (selectedTower != null && selectedTower.IsDisabled)
         {
+            string disabledMessage = selectedTower.IsBlockaded ? "Tower blocked by the Billionaire's bodyguards." : "Tower caught in a net.";
             CloseTowerInfo();
-            SetMessage("Tower caught in a net.");
+            SetMessage(disabledMessage);
         }
 
         Keyboard keyboard = Keyboard.current;
@@ -362,6 +363,8 @@ public class TowerPlacementController : MonoBehaviour
     private string GetTerrainPlacementBlock()
     {
         if (jungleMap == null) return null;
+        if (BillionaireBlockade.Blocks(gameObject.scene, floorPosition, previewRadius))
+            return "The Billionaire's bodyguards are blocking this area.";
         if (jungleMap.IsOnRoad(floorPosition)) return "Place towers off the enemy road.";
         return jungleMap.IsOnScenery(floorPosition) ? "Place towers on open grass." : null;
     }
@@ -378,9 +381,9 @@ public class TowerPlacementController : MonoBehaviour
         if (!IsSelectableTower(tower))
             tower = FindTowerSpriteAt(ray, hitScene ? hit.distance : rayDistance);
 
-        if (tower != null && tower.IsDisrupted)
+        if (tower != null && tower.IsDisabled)
         {
-            SetMessage("Wait for the net to come off.");
+            SetMessage(tower.IsBlockaded ? "Wait for the Billionaire's bodyguards to leave." : "Wait for the net to come off.");
             return;
         }
 
@@ -557,7 +560,7 @@ public class TowerPlacementController : MonoBehaviour
     }
     public void BuySelectedUpgrade(int pathIndex)
     {
-        if (selectedTower == null || selectedTower.IsDisrupted)
+        if (selectedTower == null || selectedTower.IsDisabled)
             return;
 
         if (!selectedTower.CanBuyUpgradeOnPath(pathIndex))
@@ -653,15 +656,29 @@ public class TowerPlacementController : MonoBehaviour
     }
     public void SellSelectedTower()
     {
-        if (selectedTower == null || selectedTower.IsDisrupted) return;
-        Tower towerToSell = selectedTower;
+        SellTower(selectedTower);
+    }
+
+    internal void SellTower(Tower towerToSell, bool forcedByBodyguards = false)
+    {
+        if (!IsSelectableTower(towerToSell) || (!forcedByBodyguards && towerToSell.IsDisabled))
+            return;
+
         int refund = CalculateSellRefund(towerToSell);
         string soldName = towerToSell.name;
-        CloseTowerInfo();
-        if (PlayerMoney.Instance != null) PlayerMoney.Instance.Add(refund);
+        if (towerToSell == selectedTower)
+            CloseTowerInfo();
+
         if (!towerToSell.TryGetComponent(out TowerSpriteAnimation animation) || !animation.PlaySale())
+        {
+            towerToSell.gameObject.SetActive(false);
             Destroy(towerToSell.gameObject);
-        SetMessage($"Sold {soldName} for ${refund} refund.");
+        }
+
+        if (PlayerMoney.Instance != null) PlayerMoney.Instance.Add(refund);
+        SetMessage(forcedByBodyguards
+            ? $"Bodyguards sold {soldName} for ${refund} refund."
+            : $"Sold {soldName} for ${refund} refund.");
     }
     private void RefreshTowerInfo()
     {
@@ -811,7 +828,7 @@ public class TowerPlacementController : MonoBehaviour
     }
     public void UseSelectedPathAbility(int pathIndex)
     {
-        if (selectedTower == null || selectedTower.IsDisrupted) return;
+        if (selectedTower == null || selectedTower.IsDisabled) return;
         TowerAbilityRuntime runtime = selectedTower.GetComponent<TowerAbilityRuntime>();
         TowerPathAbilitySettings ability = runtime != null ? runtime.GetAbility(pathIndex) : null;
         if (ability == null || !runtime.CanUse(pathIndex)) return;

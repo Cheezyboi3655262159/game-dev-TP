@@ -67,7 +67,9 @@
     <Compile Include="Assets\Scripts\forAll\LevelMenuController.cs" />
     <Compile Include="Assets\Scripts\Tower\Tower.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerShopButton.cs" />
+    <Compile Include="Assets\Scripts\Tower\BillionaireBlockade.cs" />
     <Compile Include="Assets\Scripts\Tower\FarmIncome.cs" />
+    <Compile Include="Assets\Scripts\Enemy\BillionaireAbilities.cs" />
     <Compile Include="Assets\Scripts\forAll\PlayerMoney.cs" />
     <Compile Include="Assets\Scripts\forAll\JungleLevelMap.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyStats.cs" />
@@ -75,6 +77,8 @@
     <Compile Include="Assets\Scripts\Tower\TowerCombatEffects.cs" />
     <Compile Include="Assets\Scripts\Tower\ProjectileAttack.cs" />
     <Compile Include="Assets\Scripts\Tower\Projectile.cs" />
+    <Compile Include="Assets\Scripts\Enemy\EnemyMiniBoss.cs" />
+    <Compile Include="Assets\Scripts\Enemy\MafiaBoss.cs" />
     <Compile Include="Assets\Scripts\forAll\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerStats.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerAttackBase.cs" />

@@ -166,7 +166,7 @@ MonoBehaviour:
     dotDamagePerTick: 2
     dotTickInterval: 1
     dotDuration: 3
-    incomePerPayout: 10
+    incomePerPayout: 14
     incomeInterval: 10
   pathOne: {fileID: 11400000, guid: 7bd932c43a7d4e3f8a51711e9c2a004a, type: 2}
   pathTwo: {fileID: 11400000, guid: a5555555555555555555555555555555, type: 2}

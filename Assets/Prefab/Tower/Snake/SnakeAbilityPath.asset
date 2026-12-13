@@ -16,50 +16,50 @@ MonoBehaviour:
   tiers:
   - upgradeName: Stronger Venom
     description: Increase poison tick damage.
-    cost: 150
+    cost: 95
     changes:
     - stat: 11
       mode: 0
-      value: 1
+      value: 2
   - upgradeName: Lingering Venom
     description: Make poison last longer.
-    cost: 225
+    cost: 145
     changes:
     - stat: 13
       mode: 0
       value: 1
   - upgradeName: Concentrated Toxin
     description: Improve poison and attack speed.
-    cost: 325
+    cost: 200
     changes:
     - stat: 11
       mode: 0
-      value: 2
+      value: 3
     - stat: 4
       mode: 0
-      value: 0.5
+      value: 0.18
   - upgradeName: Venom Cloud
     description: Unlock a lingering cloud that poisons, slows, and weakens enemies.
-    cost: 450
+    cost: 295
     changes: []
   - upgradeName: Toxic Miasma
     description: Expand and strengthen the poison cloud.
-    cost: 650
+    cost: 405
     changes: []
   tier4Ability:
     abilityType: 4
     abilityName: Venom Cloud
     description: Poison, slow, and weaken enemies on the nearest lane.
-    cooldown: 20
-    radius: 5
+    cooldown: 23
+    radius: 4.8
     duration: 4
     pulseInterval: 0.5
     damage: 20
     stunDuration: 1.5
-    damageTakenMultiplier: 1.25
-    dotDamagePerTick: 5
-    dotTickInterval: 0.5
-    slowMultiplier: 0.5
+    damageTakenMultiplier: 1.2
+    dotDamagePerTick: 9
+    dotTickInterval: 0.55
+    slowMultiplier: 0.65
     slowDuration: 2
     damageMultiplier: 1.25
     pierceBonus: 1
@@ -74,17 +74,17 @@ MonoBehaviour:
     abilityType: 4
     abilityName: Toxic Miasma
     description: Spread a larger and denser cloud that lasts longer.
-    cooldown: 20
-    radius: 6.5
+    cooldown: 22
+    radius: 6
     duration: 5.5
     pulseInterval: 0.5
     damage: 20
     stunDuration: 1.5
-    damageTakenMultiplier: 1.5
-    dotDamagePerTick: 10
-    dotTickInterval: 0.3
-    slowMultiplier: 0.4
-    slowDuration: 5
+    damageTakenMultiplier: 1.3
+    dotDamagePerTick: 13
+    dotTickInterval: 0.45
+    slowMultiplier: 0.5
+    slowDuration: 2.8
     damageMultiplier: 1.25
     pierceBonus: 1
     attackSpeedMultiplier: 1.25

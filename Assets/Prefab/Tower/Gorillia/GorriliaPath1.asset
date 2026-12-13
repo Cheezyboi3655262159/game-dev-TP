@@ -12,49 +12,58 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
   m_Name: GorriliaPath1
   m_EditorClassIdentifier: Assembly-CSharp::TowerPath
-  pathName: New Path
+  pathName: Gorilla Crowd Control
   tiers:
-  - upgradeName: Dmg
-    description: 
-    cost: 100
+  - upgradeName: Heavy Smash
+    description: Increase melee damage.
+    cost: 105
     changes:
     - stat: 0
       mode: 0
-      value: 20
-  - upgradeName: Range
-    description: 
-    cost: 100
-    changes:
-    - stat: 3
-      mode: 0
       value: 5
-  - upgradeName: Range, Attack speed, and peirce
-    description: 
-    cost: 100
+  - upgradeName: Wide Smash
+    description: Increase range and hit an extra enemy.
+    cost: 155
     changes:
     - stat: 3
       mode: 0
-      value: 3
-    - stat: 4
-      mode: 0
-      value: 1
+      value: 0.7
     - stat: 1
       mode: 0
-      value: 30
-  - upgradeName: Upgrade 4
-    description: dmg and range
-    cost: 100
+      value: 1
+  - upgradeName: Sweeping Blows
+    description: Hit more enemies and attack harder and faster.
+    cost: 220
     changes:
     - stat: 0
       mode: 0
-      value: 20
+      value: 7
+    - stat: 4
+      mode: 0
+      value: 0.15
+    - stat: 1
+      mode: 0
+      value: 2
+  - upgradeName: Heavy Sweeps
+    description: Improve melee damage and reach.
+    cost: 310
+    changes:
+    - stat: 0
+      mode: 0
+      value: 9
     - stat: 3
       mode: 0
-      value: 5
-  - upgradeName: Dmg
-    description: 
-    cost: 100
+      value: 0.5
+  - upgradeName: Relentless Smashes
+    description: Increase damage, attack speed, and pierce.
+    cost: 435
     changes:
     - stat: 0
       mode: 0
-      value: 30
+      value: 12
+    - stat: 4
+      mode: 0
+      value: 0.2
+    - stat: 1
+      mode: 0
+      value: 1

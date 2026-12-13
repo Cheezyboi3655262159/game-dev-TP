@@ -50,7 +50,7 @@ public abstract class TowerAttackBase : MonoBehaviour
 
     private void Update()
     {
-        if (Time.deltaTime <= 0f || tower.IsDisrupted) return;
+        if (Time.deltaTime <= 0f || tower.IsDisabled) return;
 
         // Counts down to 0 and stays there, so the tower attacks the moment an enemy enters range.
         cooldown = Mathf.Max(0f, cooldown - Time.deltaTime);
@@ -59,12 +59,23 @@ public abstract class TowerAttackBase : MonoBehaviour
 
         TowerStats stats = tower.CombatStats;
 
-        EnemyStats target = FindTarget(stats);
-        if (target == null)
-            return;
+        Vector3 targetPosition;
+        Tower nettedTower = FindAttackRedirect(stats.range);
+        if (nettedTower != null)
+        {
+            targetPosition = nettedTower.TryGetComponent(out TowerSpriteAnimation art)
+                ? art.NetCenter : nettedTower.transform.position;
+            AttackNettedTower(targetPosition, stats);
+        }
+        else
+        {
+            EnemyStats target = FindTarget(stats);
+            if (target == null)
+                return;
 
-        Vector3 targetPosition = target.transform.position;
-        Attack(target, stats);
+            targetPosition = target.transform.position;
+            Attack(target, stats);
+        }
         spriteAnimation?.PlayAction(Mathf.Min(0.52f, stats.AttackInterval * 0.9f), targetPosition);
         onAttack?.Invoke();
 
@@ -79,6 +90,29 @@ public abstract class TowerAttackBase : MonoBehaviour
 
     /// <summary>Carry out one attack on the chosen target. Called once per attack interval.</summary>
     protected abstract void Attack(EnemyStats target, TowerStats stats);
+
+    protected abstract void AttackNettedTower(Vector3 targetPosition, TowerStats stats);
+
+    private Tower FindAttackRedirect(float range)
+    {
+        Tower best = null;
+        float bestDistance = range;
+        foreach (Tower candidate in Tower.RedirectingTowers)
+        {
+            if (candidate == null || candidate == tower || !candidate.IsDisrupted ||
+                candidate.gameObject.scene != gameObject.scene)
+                continue;
+
+            float distance = FlatDistance(transform.position, candidate.transform.position);
+            if (distance <= bestDistance)
+            {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
 
     /// <summary>Picks an enemy in range using the chosen targeting mode, or null if there is none.</summary>
     protected EnemyStats FindTarget(TowerStats stats)

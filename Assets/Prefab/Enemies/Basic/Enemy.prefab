@@ -154,11 +154,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2698bd8fb4b9bd146acfcb0aed3c3931, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyStats
-  maxHealth: 100
+  maxHealth: 125
   moveSpeed: 0.5
   isCamo: 0
-  reward: 1
-  livesDamage: 1
+  reward: 8
+  rewardPickup: {fileID: 5301860640818610863, guid: db43a4582dc13934fbe81b5fa05fcbce, type: 3}
+  livesDamage: 4
   bodyRadius: 0.5
   healthBar: {fileID: 0}
   currentHealth: 0
@@ -222,6 +223,7 @@ MonoBehaviour:
   - {x: 70, y: 40, z: 455, w: 577}
   - {x: 763, y: 38, z: 389, w: 579}
   spriteSize: 3.5
+  restFootInset: 0.015
   ability: 0
   abilityRadius: 4
   interval: 6

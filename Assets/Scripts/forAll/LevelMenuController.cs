@@ -10,11 +10,14 @@ public sealed class LevelMenuController : MonoBehaviour
     [SerializeField] private LevelMenuView winPrefab;
     [SerializeField] private LevelMenuView failurePrefab;
     [SerializeField] private string mainMenuScene = "MainMenu";
+    [Tooltip("Leave empty for the final level.")]
+    [SerializeField] private string nextLevelScene;
 
     private LevelMenuView pauseView;
     private float previousSpeed;
     private bool paused;
     private bool finished;
+    private bool won;
     private bool loading;
 
     private void Awake()
@@ -32,15 +35,16 @@ public sealed class LevelMenuController : MonoBehaviour
         if (finished) return;
 
         if (baseHealth.IsDefeated)
-            ShowResult(failurePrefab);
-        else if (!paused && waveSpawner.HasFinishedWaves && EnemyStats.Active.Count == 0)
-            ShowResult(winPrefab);
+            ShowResult(victory: false);
+        else if (!paused && waveSpawner.HasFinishedWaves && EnemyStats.Active.Count == 0 &&
+            !CurrencyPickup.HasPendingEnemyCoins(gameObject.scene))
+            ShowResult(victory: true);
     }
 
     private void OnHealthChanged(int current, int maximum)
     {
         if (current <= 0 && !finished)
-            ShowResult(failurePrefab);
+            ShowResult(victory: false);
     }
 
     public void Pause()
@@ -62,18 +66,28 @@ public sealed class LevelMenuController : MonoBehaviour
         pauseView.ShowOverlay(false);
     }
 
-    private void ShowResult(LevelMenuView prefab)
+    private void ShowResult(bool victory)
     {
         finished = true;
+        won = victory;
         Time.timeScale = 0f;
         ClearUiSelection();
         pauseView.gameObject.SetActive(false);
-        LevelMenuView result = Instantiate(prefab, transform);
-        result.Bind(this);
+        LevelMenuView result = Instantiate(victory ? winPrefab : failurePrefab, transform);
+        result.Bind(this, victory && CanLoadNextLevel);
         result.ShowOverlay(true);
     }
 
-    public void Restart() => LoadScene(gameObject.scene.path);
+    private bool CanLoadNextLevel => !string.IsNullOrEmpty(nextLevelScene) &&
+        Application.CanStreamedLevelBeLoaded(nextLevelScene);
+
+    public void LoadNextLevel()
+    {
+        if (finished && won && CanLoadNextLevel)
+            LoadScene(nextLevelScene);
+    }
+
+    public void Restart() => LoadScene(gameObject.scene.name);
     public void LoadMainMenu() => LoadScene(mainMenuScene);
 
     private void LoadScene(string scene)

@@ -86,6 +86,25 @@ public class MeleeAttack : TowerAttackBase
         hitList.Clear();
     }
 
+    protected override void AttackNettedTower(Vector3 targetPosition, TowerStats stats)
+    {
+        int first = tower.GetTiersBought(0);
+        int second = tower.GetTiersBought(1);
+        int tier = Mathf.Max(first, second);
+        switch (impactEffect)
+        {
+            case ImpactEffect.LionClaws:
+                TowerCombatEffects.Claws(targetPosition, first, second);
+                break;
+            case ImpactEffect.GorillaSmash:
+                TowerCombatEffects.Smash(targetPosition, tier);
+                break;
+            case ImpactEffect.SnakeBite:
+                TowerCombatEffects.SnakeBite(targetPosition, tier);
+                break;
+        }
+    }
+
     private void ApplyDebuffs(EnemyStats enemy)
     {
         if (applySlow)

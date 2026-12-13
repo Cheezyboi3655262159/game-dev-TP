@@ -16,48 +16,48 @@ MonoBehaviour:
   tiers:
   - upgradeName: Long Sight
     description: Increase attack range.
-    cost: 150
+    cost: 120
     changes:
     - stat: 3
       mode: 0
-      value: 3
+      value: 1.5
   - upgradeName: Sharp Talons
     description: Increase damage and pierce.
-    cost: 225
+    cost: 170
     changes:
     - stat: 0
       mode: 0
-      value: 5
+      value: 6
     - stat: 1
       mode: 0
       value: 1
   - upgradeName: Camo Spotter
     description: Increase range and detect camo enemies.
-    cost: 325
+    cost: 235
     changes:
     - stat: 3
       mode: 0
-      value: 2
+      value: 1
     - stat: 7
       mode: 2
       value: 1
   - upgradeName: Airstrike
     description: Unlock a targeted strike with extended range and visible AoE.
-    cost: 450
+    cost: 320
     changes: []
   - upgradeName: Eagle's Wrath
     description: Increase strike range, radius, and damage.
-    cost: 650
+    cost: 435
     changes: []
   tier4Ability:
     abilityType: 3
     abilityName: Egg Drop
     description: Drop two eggs in a left to right sweep.
-    cooldown: 20
-    radius: 5
+    cooldown: 25
+    radius: 4.5
     duration: 2
     pulseInterval: 0.5
-    damage: 20
+    damage: 80
     stunDuration: 1.5
     damageTakenMultiplier: 1.25
     dotDamagePerTick: 3
@@ -77,11 +77,11 @@ MonoBehaviour:
     abilityType: 3
     abilityName: Egg Barrage
     description: Drop five eggs in a left to right sweep over a wider area.
-    cooldown: 20
-    radius: 8
+    cooldown: 23
+    radius: 6.25
     duration: 5
     pulseInterval: 0.5
-    damage: 20
+    damage: 150
     stunDuration: 1.5
     damageTakenMultiplier: 1.25
     dotDamagePerTick: 3
@@ -91,7 +91,7 @@ MonoBehaviour:
     damageMultiplier: 1.25
     pierceBonus: 1
     attackSpeedMultiplier: 1.25
-    rangeMultiplier: 2
+    rangeMultiplier: 1.8
     coinCount: 6
     coinValue: 5
     coinRainCount: 0

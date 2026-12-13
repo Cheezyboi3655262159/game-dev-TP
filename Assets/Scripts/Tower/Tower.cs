@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -30,9 +31,14 @@ public class Tower : MonoBehaviour
     private TowerStats currentStats;
     private float disruptedUntil;
     private TowerNetVisual incomingNet;
+    private bool redirectsAttacks;
+    private static readonly HashSet<Tower> redirectingTowers = new HashSet<Tower>();
+    internal static IReadOnlyCollection<Tower> RedirectingTowers => redirectingTowers;
 
     public bool IsDisrupted => Time.time < disruptedUntil;
-    public bool CanReceiveNet => isActiveAndEnabled && !IsDisrupted && incomingNet == null;
+    public bool IsBlockaded => BillionaireBlockade.Blocks(gameObject.scene, transform.position, PlacementRadius);
+    public bool IsDisabled => IsDisrupted || IsBlockaded;
+    public bool CanReceiveNet => isActiveAndEnabled && !IsDisabled && incomingNet == null;
 
     public bool TryReserveNet(TowerNetVisual net)
     {
@@ -42,13 +48,28 @@ public class Tower : MonoBehaviour
         return true;
     }
 
-    public void LandNet(TowerNetVisual net, float duration)
+    public void LandNet(TowerNetVisual net, float duration, bool redirectAttacks = false)
     {
-        if (net == null || incomingNet != net || !isActiveAndEnabled || IsDisrupted) return;
+        if (net == null || incomingNet != net || !isActiveAndEnabled || IsDisabled) return;
 
         disruptedUntil = Time.time + duration;
+        redirectsAttacks = redirectAttacks;
+        if (redirectsAttacks)
+            redirectingTowers.Add(this);
+
         if (TryGetComponent(out TowerAbilityRuntime abilities))
             abilities.Interrupt();
+    }
+
+    private void OnEnable()
+    {
+        if (redirectsAttacks && IsDisrupted)
+            redirectingTowers.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        redirectingTowers.Remove(this);
     }
 
     public void ReleaseNet(TowerNetVisual net)
@@ -128,6 +149,12 @@ public class Tower : MonoBehaviour
 
     private void Update()
     {
+        if (redirectsAttacks && !IsDisrupted)
+        {
+            redirectsAttacks = false;
+            redirectingTowers.Remove(this);
+        }
+
         for (int i = activeRallies.Count - 1; i >= 0; i--)
             if (activeRallies[i].expiresAt <= Time.time)
                 activeRallies.RemoveAt(i);
@@ -185,7 +212,7 @@ public class Tower : MonoBehaviour
     /// <summary>True if the given path (0 = first, 1 = second) has another upgrade to buy.</summary>
     public bool CanBuyUpgradeOnPath(int pathIndex)
     {
-        if (IsDisrupted || pathIndex < 0 || pathIndex >= tiersBought.Length)
+        if (IsDisabled || pathIndex < 0 || pathIndex >= tiersBought.Length)
             return false;
 
         TowerPath selectedPath = GetPath(pathIndex);

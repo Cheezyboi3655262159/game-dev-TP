@@ -11,6 +11,7 @@ public sealed class JungleLevelMap : MonoBehaviour
     [SerializeField, Min(1)] private int hintTrips = 3;
     [SerializeField, Min(0f)] private float roadHalfWidth = 1.9f;
     [SerializeField] private bool hasClearedBushes;
+    [SerializeField] private JungleSceneryLayout sceneryLayout;
 
     private Sprite mapSprite;
     private GameObject mapVisual;
@@ -69,12 +70,13 @@ public sealed class JungleLevelMap : MonoBehaviour
         }
     }
 
-    public bool IsOnRoad(Vector3 position)
+    public bool IsOnRoad(Vector3 position, float clearance = 0f)
     {
         if (roadCenterline == null || roadHalfWidth <= 0f) return false;
 
         Vector2 point = new Vector2(position.x, position.z);
-        float widthSquared = roadHalfWidth * roadHalfWidth;
+        float width = roadHalfWidth + Mathf.Max(0f, clearance);
+        float widthSquared = width * width;
         for (int i = 1; i < roadCenterline.Length; i++)
         {
             Vector2 start = roadCenterline[i - 1];
@@ -97,9 +99,23 @@ public sealed class JungleLevelMap : MonoBehaviour
         Vector3 local = mapVisual.transform.InverseTransformPoint(position);
         Vector3 size = mapSprite.bounds.size;
         Vector2 artworkPixel = new Vector2(
-            (local.x / size.x + 0.5f) * 1670f,
-            (0.5f - local.y / size.y) * 941f);
-        return JunglePlacementScenery.IsBlocked(artworkPixel, hasClearedBushes);
+            (local.x / size.x + 0.5f) * artwork.width,
+            (0.5f - local.y / size.y) * artwork.height);
+        return JunglePlacementScenery.IsBlocked(artworkPixel, hasClearedBushes, sceneryLayout);
+    }
+
+    public bool TryGetOpenGround(Vector3 worldPoint, float edgeMargin, out Vector3 ground)
+    {
+        ground = worldPoint;
+        if (mapVisual == null || mapSprite == null)
+            return false;
+
+        ground.y = mapVisual.transform.position.y;
+        Vector3 local = mapVisual.transform.InverseTransformPoint(ground);
+        Vector3 extents = mapSprite.bounds.extents;
+        return Mathf.Abs(local.x) + edgeMargin <= extents.x &&
+            Mathf.Abs(local.y) + edgeMargin <= extents.y &&
+            !IsOnRoad(ground, edgeMargin) && !IsOnScenery(ground);
     }
 
     private float HeightAt(float y)
