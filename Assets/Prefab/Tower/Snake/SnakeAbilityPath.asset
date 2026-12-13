@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
+  m_Name: SnakeAbilityPath
+  m_EditorClassIdentifier: Assembly-CSharp::TowerPath
+  pathName: Snake Venom
+  tiers:
+  - upgradeName: Stronger Venom
+    description: Increase poison tick damage.
+    cost: 95
+    changes:
+    - stat: 11
+      mode: 0
+      value: 2
+  - upgradeName: Lingering Venom
+    description: Make poison last longer and detect camouflaged enemies.
+    cost: 145
+    changes:
+    - stat: 13
+      mode: 0
+      value: 1
+    - stat: 7
+      mode: 2
+      value: 1
+  - upgradeName: Concentrated Toxin
+    description: Improve poison and attack speed.
+    cost: 200
+    changes:
+    - stat: 11
+      mode: 0
+      value: 3
+    - stat: 4
+      mode: 0
+      value: 0.18
+  - upgradeName: Venom Cloud
+    description: Unlock a lingering cloud that poisons, slows, and weakens enemies.
+    cost: 295
+    changes: []
+  - upgradeName: Toxic Miasma
+    description: Expand and strengthen the poison cloud.
+    cost: 405
+    changes: []
+  tier4Ability:
+    abilityType: 4
+    abilityName: Venom Cloud
+    description: Poison, slow, and weaken enemies on the nearest lane.
+    cooldown: 23
+    radius: 4.8
+    duration: 4
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.2
+    dotDamagePerTick: 9
+    dotTickInterval: 0.55
+    slowMultiplier: 0.65
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5
+  tier5Ability:
+    abilityType: 4
+    abilityName: Toxic Miasma
+    description: Spread a larger and denser cloud that lasts longer.
+    cooldown: 22
+    radius: 6
+    duration: 5.5
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.3
+    dotDamagePerTick: 13
+    dotTickInterval: 0.45
+    slowMultiplier: 0.5
+    slowDuration: 2.8
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5

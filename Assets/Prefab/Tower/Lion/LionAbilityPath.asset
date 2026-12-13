@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
+  m_Name: LionAbilityPath
+  m_EditorClassIdentifier: Assembly-CSharp::TowerPath
+  pathName: Lion Rally
+  tiers:
+  - upgradeName: Rallying Roar
+    description: Slightly improve damage and attack speed.
+    cost: 115
+    changes:
+    - stat: 0
+      mode: 0
+      value: 3
+    - stat: 4
+      mode: 0
+      value: 0.15
+  - upgradeName: Long-Range Roar
+    description: Increase attack range and the reach of the roar.
+    cost: 160
+    changes:
+    - stat: 3
+      mode: 0
+      value: 0.8
+  - upgradeName: Pack Leader
+    description: Improve damage and attack speed.
+    cost: 215
+    changes:
+    - stat: 0
+      mode: 0
+      value: 5
+    - stat: 4
+      mode: 0
+      value: 0.2
+  - upgradeName: Pride Rally
+    description: Roar to boost other towers in attack range.
+    cost: 310
+    changes: []
+  - upgradeName: King's Rally
+    description: Strengthen the roar's boost to other towers.
+    cost: 425
+    changes: []
+  tier4Ability:
+    abilityType: 1
+    abilityName: Rallying Roar
+    description: Boosts damage, pierce, and attack speed of other towers in the Lion's range.
+    cooldown: 22
+    radius: 5
+    duration: 5
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.3
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.2
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5
+  tier5Ability:
+    abilityType: 1
+    abilityName: King's Roar
+    description: Gives other towers in the Lion's range a stronger boost. Rally bonuses do not stack.
+    cooldown: 22
+    radius: 5
+    duration: 6.5
+    pulseInterval: 0.5
+    damage: 20
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.55
+    pierceBonus: 2
+    attackSpeedMultiplier: 1.35
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5

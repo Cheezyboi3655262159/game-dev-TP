@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
+  m_Name: EaglePath1
+  m_EditorClassIdentifier: Assembly-CSharp::TowerPath
+  pathName: Eagle Sharpshooter
+  tiers:
+  - upgradeName: Sharp Feathers
+    description: Increase damage and pierce.
+    cost: 100
+    changes:
+    - stat: 0
+      mode: 0
+      value: 4
+    - stat: 1
+      mode: 0
+      value: 1
+  - upgradeName: Keen Eyes
+    description: Improve range and attack speed and reveal camo.
+    cost: 155
+    changes:
+    - stat: 3
+      mode: 0
+      value: 1.5
+    - stat: 4
+      mode: 0
+      value: 0.2
+    - stat: 7
+      mode: 2
+      value: 1
+  - upgradeName: Long Shot
+    description: Increase damage and range.
+    cost: 225
+    changes:
+    - stat: 0
+      mode: 0
+      value: 9
+    - stat: 3
+      mode: 0
+      value: 0.8
+  - upgradeName: Piercing Feathers
+    description: Increase damage and pierce.
+    cost: 320
+    changes:
+    - stat: 0
+      mode: 0
+      value: 11
+    - stat: 1
+      mode: 0
+      value: 1
+  - upgradeName: Rapid Volley
+    description: Fire stronger feathers more often.
+    cost: 450
+    changes:
+    - stat: 0
+      mode: 0
+      value: 9
+    - stat: 4
+      mode: 0
+      value: 0.45

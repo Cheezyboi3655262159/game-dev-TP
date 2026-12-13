@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee7b7e6057ad2b449a8546769fa469c, type: 3}
+  m_Name: EagleAbilityPath
+  m_EditorClassIdentifier: Assembly-CSharp::TowerPath
+  pathName: Eagle Airstrike
+  tiers:
+  - upgradeName: Long Sight
+    description: Increase attack range.
+    cost: 120
+    changes:
+    - stat: 3
+      mode: 0
+      value: 1.5
+  - upgradeName: Sharp Talons
+    description: Increase damage and pierce.
+    cost: 170
+    changes:
+    - stat: 0
+      mode: 0
+      value: 6
+    - stat: 1
+      mode: 0
+      value: 1
+  - upgradeName: Camo Spotter
+    description: Increase range and detect camo enemies.
+    cost: 235
+    changes:
+    - stat: 3
+      mode: 0
+      value: 1
+    - stat: 7
+      mode: 2
+      value: 1
+  - upgradeName: Airstrike
+    description: Unlock a targeted strike with extended range and visible AoE.
+    cost: 320
+    changes: []
+  - upgradeName: Eagle's Wrath
+    description: Increase strike range, radius, and damage.
+    cost: 435
+    changes: []
+  tier4Ability:
+    abilityType: 3
+    abilityName: Egg Drop
+    description: Drop two eggs in a left to right sweep.
+    cooldown: 25
+    radius: 4.5
+    duration: 2
+    pulseInterval: 0.5
+    damage: 80
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.5
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5
+  tier5Ability:
+    abilityType: 3
+    abilityName: Egg Barrage
+    description: Drop five eggs in a left to right sweep over a wider area.
+    cooldown: 23
+    radius: 6.25
+    duration: 5
+    pulseInterval: 0.5
+    damage: 150
+    stunDuration: 1.5
+    damageTakenMultiplier: 1.25
+    dotDamagePerTick: 3
+    dotTickInterval: 0.5
+    slowMultiplier: 0.7
+    slowDuration: 2
+    damageMultiplier: 1.25
+    pierceBonus: 1
+    attackSpeedMultiplier: 1.25
+    rangeMultiplier: 1.8
+    coinCount: 6
+    coinValue: 5
+    coinRainCount: 0
+    coinRainDuration: 0
+    coinRainInterval: 0.5
