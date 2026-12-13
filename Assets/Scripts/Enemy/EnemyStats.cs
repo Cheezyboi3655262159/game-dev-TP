@@ -47,6 +47,8 @@ public class EnemyStats : MonoBehaviour
     public int MaxHealth => Mathf.RoundToInt(maxHealth * mafiaStatMultiplier);
     public float MoveSpeed => moveSpeed;
     public bool IsCamo => isCamo;
+    public bool IsFullyCloaked => Time.time < cloakUntil;
+    public bool CanBeDetected(bool detectsCamo) => !IsDead && !IsFullyCloaked && (!IsCamo || detectsCamo);
     public int Reward => (int)Math.Min(int.MaxValue,
         (long)Mathf.RoundToInt(reward * mafiaStatMultiplier) + (billionaire != null ? billionaire.TotalCashStolen : 0L));
     public int LivesDamage => Mathf.RoundToInt(livesDamage * mafiaStatMultiplier);
@@ -71,7 +73,8 @@ public class EnemyStats : MonoBehaviour
     /// <summary>Move speed with any slow applied. The path-following script should use this instead of MoveSpeed.</summary>
     public float CurrentMoveSpeed => stunTimeLeft > 0f || (miniBoss != null && miniBoss.HoldingPosition) ? 0f :
         moveSpeed * speedMultiplier * Mathf.Max(
-            HasMafiaBuff ? mafiaSpeedMultiplier : 1f,
+            IsFullyCloaked ? Mathf.Lerp(1.8f, 1f, Mathf.InverseLerp(cloakStartedAt, cloakUntil, Time.time)) :
+                HasMafiaBuff ? mafiaSpeedMultiplier : 1f,
             Mathf.Max(Time.time < supportUntil ? supportSpeed : 1f,
                 HasEmpoweredSupport ? empoweredSupportSpeed : 1f));
     public bool HasSupportBuff => Time.time < supportUntil || HasEmpoweredSupport;
@@ -95,10 +98,13 @@ public class EnemyStats : MonoBehaviour
     private MafiaBoss mafiaBoss;
     private BillionaireAbilities billionaire;
     private float mafiaBuffUntil;
+    private float cloakStartedAt;
+    private float cloakUntil;
     private float mafiaStatMultiplier = 1f;
     private float mafiaSpeedMultiplier = 1f;
     private float mafiaDamageTaken = 1f;
-    public bool HasMafiaBuff => mafiaBuffUntil > Time.time || (billionaire != null && billionaire.HasMafiaCharge);
+    public bool HasMafiaBuff => IsFullyCloaked || mafiaBuffUntil > Time.time ||
+        (billionaire != null && billionaire.HasMafiaCharge);
     private int dotDamagePerTick;
     private float dotTickInterval = 1f;
     private float dotTickTimer;
@@ -129,6 +135,8 @@ public class EnemyStats : MonoBehaviour
     private void OnEnable()
     {
         mafiaBuffUntil = 0f;
+        cloakStartedAt = 0f;
+        cloakUntil = 0f;
         mafiaStatMultiplier = mafiaSpeedMultiplier = mafiaDamageTaken = 1f;
         currentHealth = maxHealth;
         IsDead = false;
@@ -273,6 +281,16 @@ public class EnemyStats : MonoBehaviour
 
         if (currentHealth <= 0)
             Die();
+    }
+
+    internal bool TryApplyMafiaCloak(float duration)
+    {
+        if (!IsCamo || IsDead || duration <= 0f || HasMafiaBuff || HasEmpoweredSupport)
+            return false;
+
+        cloakStartedAt = Time.time;
+        cloakUntil = Time.time + duration;
+        return true;
     }
 
     public void ApplyMafiaBuff(float duration, float statsMultiplier = 1f, float movement = 1f, float damageTaken = 1f)

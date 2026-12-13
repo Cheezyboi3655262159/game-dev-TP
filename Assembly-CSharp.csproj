@@ -63,6 +63,7 @@
     <Compile Include="Assets\Scripts\Tower\TowerPath.cs" />
     <Compile Include="Assets\Scripts\Tower\TowerNetVisual.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyWaveSpawner.cs" />
+    <Compile Include="Assets\Scripts\forAll\MenuSceneNavigation.cs" />
     <Compile Include="Assets\Scripts\forAll\LevelMenuView.cs" />
     <Compile Include="Assets\Scripts\forAll\LevelMenuController.cs" />
     <Compile Include="Assets\Scripts\Tower\Tower.cs" />

@@ -50,6 +50,8 @@ public class TowerPlacementController : MonoBehaviour
     [SerializeField] private Key tower9Hotkey = Key.Digit9;
     [SerializeField] private Key tower10Hotkey = Key.Digit0;
     [SerializeField] private Key sellTowerHotkey = Key.S;
+    [SerializeField] private Key upgradePathOneHotkey = Key.Q;
+    [SerializeField] private Key upgradePathTwoHotkey = Key.E;
     [SerializeField] private Key cancelPlacementHotkey = Key.Escape;
 
     [Header("In-game Tower Range Display")]
@@ -183,8 +185,18 @@ public class TowerPlacementController : MonoBehaviour
                 }
             }
 
-            if (selectedTower != null && WasKeyPressed(keyboard, sellTowerHotkey))
-                SellSelectedTower();
+            if (selectedTower != null)
+            {
+                if (WasKeyPressed(keyboard, sellTowerHotkey))
+                    SellSelectedTower();
+                else if (preview == null && eagleTargetingPath < 0)
+                {
+                    if (WasKeyPressed(keyboard, upgradePathOneHotkey))
+                        BuySelectedUpgrade(0);
+                    else if (WasKeyPressed(keyboard, upgradePathTwoHotkey))
+                        BuySelectedUpgrade(1);
+                }
+            }
         }
 
         Mouse mouse = Mouse.current;
@@ -563,6 +575,13 @@ public class TowerPlacementController : MonoBehaviour
         if (selectedTower == null || selectedTower.IsDisabled)
             return;
 
+        UpgradeTier upgrade = selectedTower.GetNextUpgrade(pathIndex);
+        if (upgrade == null)
+        {
+            SetMessage("No upgrade available on that path.");
+            return;
+        }
+
         if (!selectedTower.CanBuyUpgradeOnPath(pathIndex))
         {
             SetMessage("One path can reach tier 3, which limits the other path to tier 2.");
@@ -570,10 +589,9 @@ public class TowerPlacementController : MonoBehaviour
             return;
         }
 
-        UpgradeTier upgrade = selectedTower.GetNextUpgrade(pathIndex);
-        if (upgrade == null || PlayerMoney.Instance == null || !PlayerMoney.Instance.TrySpend(upgrade.cost))
+        if (PlayerMoney.Instance == null || !PlayerMoney.Instance.TrySpend(upgrade.cost))
         {
-            SetMessage(upgrade == null ? "No upgrade available on that path." : "Not enough cash for that upgrade.");
+            SetMessage("Not enough cash for that upgrade.");
             return;
         }
 
@@ -726,7 +744,12 @@ public class TowerPlacementController : MonoBehaviour
             upgradeButton.interactable = canBuy;
             Text buttonLabel = upgradeButton.GetComponentInChildren<Text>();
             if (buttonLabel != null)
-                buttonLabel.text = upgrade == null ? "MAX / NO PATH" : crossPathLocked ? "LOCKED (MAX TIER 2)" : $"Buy Upgrade   ${upgrade.cost}";
+            {
+                Key hotkey = pathIndex == 0 ? upgradePathOneHotkey : upgradePathTwoHotkey;
+                string hint = hotkey == Key.None ? string.Empty : $" [{Keyboard.current?[hotkey].displayName ?? hotkey.ToString()}]";
+                buttonLabel.text = upgrade == null ? "MAX / NO PATH" : crossPathLocked ? "LOCKED (MAX TIER 2)" :
+                    $"Upgrade  ${upgrade.cost}{hint}";
+            }
         }
     }
 

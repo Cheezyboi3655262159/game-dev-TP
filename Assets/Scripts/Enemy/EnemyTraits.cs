@@ -30,6 +30,7 @@ public sealed class EnemyTraits : MonoBehaviour
     private const float DisruptWindup = 0.28f;
     private const float CastFollowThrough = 0.32f;
     private const float SheetFootInset = 0.008f;
+    private const float CamoCloakDuration = 5f;
     private const int MaxEmpoweredRallyTargets = 2;
     private readonly List<EnemyStats> empoweredRallyTargets = new(MaxEmpoweredRallyTargets);
     private static readonly Color DisruptColor = new Color(0.78f, 0.29f, 1f);
@@ -54,6 +55,8 @@ public sealed class EnemyTraits : MonoBehaviour
 
     public Sprite RestingSprite => sprite;
     public bool UsesMafiaCharge => billionaire != null;
+    public bool IsCamo => stats.IsCamo;
+    public float GetMafiaBuffDuration(float normalDuration) => IsCamo ? CamoCloakDuration : normalDuration;
     public float FootAlignmentLift => sprite == null ? 0f :
         -FootY(sprite, HasFrame(idleFrameIndex) ? SheetFootInset : restFootInset) * restScale;
 
@@ -207,6 +210,9 @@ public sealed class EnemyTraits : MonoBehaviour
             return billionaire.TryChargeFromMafia() ? "The Billionaire's next attack is empowered" : null;
         }
 
+        if (IsCamo)
+            return stats.TryApplyMafiaCloak(seconds) ? "Camo poacher vanished and sped up" : null;
+
         if (ability != Ability.None)
         {
             stats.ApplyMafiaBuff(seconds);
@@ -286,7 +292,13 @@ public sealed class EnemyTraits : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (visual == null || Time.deltaTime <= 0f) return;
+        if (visual == null) return;
+        visual.enabled = !stats.IsFullyCloaked;
+        if (!visual.enabled || Time.deltaTime <= 0f)
+        {
+            priorPosition = transform.position;
+            return;
+        }
         Camera camera = Camera.main;
         if (camera == null) return;
 
@@ -339,6 +351,8 @@ public sealed class EnemyTraits : MonoBehaviour
         Color tint = stats.HasMafiaBuff ? new Color(1f, 0.81f, 0.52f) :
             stats.HasSupportBuff ? new Color(0.77f, 1f, 0.78f) : Color.white;
         tint = Color.Lerp(tint, ability == Ability.DisruptTower ? DisruptColor : RallyColor, (windup + release) * 0.65f);
+        if (stats.IsCamo)
+            tint.a = 0.76f;
         visual.color = tint;
     }
 

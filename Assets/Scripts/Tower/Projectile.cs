@@ -164,13 +164,13 @@ public class Projectile : MonoBehaviour
 
     private bool CanAffect(EnemyStats enemy)
     {
-        if (enemy == null || enemy.IsDead)
+        if (enemy == null || !enemy.CanBeDetected(canHitCamo))
             return false;
 
         if ((targetLayers.value & (1 << enemy.gameObject.layer)) == 0)
             return false;
 
-        return !enemy.IsCamo || canHitCamo;
+        return true;
     }
 
     private static float FlatDistance(Vector3 a, Vector3 b)

@@ -18,10 +18,12 @@ public class EnemyHealthBar : MonoBehaviour
     private Canvas healthCanvas;
     private Image fillImage;
     private RectTransform fillRect;
+    private bool showHealthBar = true;
 
     public void SetVisible(bool visible)
     {
-        if (healthCanvas != null) healthCanvas.gameObject.SetActive(visible);
+        showHealthBar = visible;
+        RefreshVisibility();
     }
 
     public void SetBossIcon(Sprite portrait)
@@ -65,7 +67,8 @@ public class EnemyHealthBar : MonoBehaviour
     private void LateUpdate()
     {
         Refresh(stats);
-        if (healthCanvas == null) return;
+        RefreshVisibility();
+        if (healthCanvas == null || !healthCanvas.gameObject.activeSelf) return;
         Camera viewCamera = Camera.main;
         if (viewCamera == null) return;
         if (healthCanvas.worldCamera == null) healthCanvas.worldCamera = viewCamera;
@@ -73,6 +76,16 @@ public class EnemyHealthBar : MonoBehaviour
         healthCanvas.transform.position = transform.TransformPoint(localOffset) +
             viewCamera.transform.up * (screenLift + footingLift);
         healthCanvas.transform.rotation = Quaternion.LookRotation(viewCamera.transform.position - healthCanvas.transform.position, viewCamera.transform.up);
+    }
+
+    private void RefreshVisibility()
+    {
+        if (healthCanvas == null)
+            return;
+
+        bool visible = showHealthBar && (stats == null || !stats.IsFullyCloaked);
+        if (healthCanvas.gameObject.activeSelf != visible)
+            healthCanvas.gameObject.SetActive(visible);
     }
 
     private void CreateChildCanvas()

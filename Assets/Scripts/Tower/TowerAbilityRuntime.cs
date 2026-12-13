@@ -88,6 +88,7 @@ public class TowerAbilityRuntime : MonoBehaviour
     private IEnumerator PropagateShockwave(Vector3 center, float range, float travelTime, TowerPathAbilitySettings ability)
     {
         var hit = new HashSet<EnemyStats>();
+        bool detectsCamo = Tower.CombatStats.canHitCamo;
         float elapsed = 0f;
         float previousRadius = 0f;
         while (true)
@@ -97,7 +98,7 @@ public class TowerAbilityRuntime : MonoBehaviour
             {
                 if (i >= EnemyStats.Active.Count) continue;
                 EnemyStats enemy = EnemyStats.Active[i];
-                if (enemy == null || enemy.IsDead) continue;
+                if (enemy == null || !enemy.CanBeDetected(detectsCamo)) continue;
 
                 float distance = FlatDistance(center, enemy.transform.position);
                 if (distance + enemy.BodyRadius < previousRadius || distance - enemy.BodyRadius > radius || !hit.Add(enemy))
@@ -116,6 +117,7 @@ public class TowerAbilityRuntime : MonoBehaviour
 
     private void Airstrike(TowerPathAbilitySettings ability, Vector3 center, int tier, Func<bool> castActive)
     {
+        bool detectsCamo = Tower.CombatStats.canHitCamo;
         int count = tier >= 5 ? 5 : 2;
         Camera view = Camera.main;
         Vector3 screenRight = view != null ? view.transform.right : Vector3.right;
@@ -128,14 +130,14 @@ public class TowerAbilityRuntime : MonoBehaviour
             float offset = Mathf.Lerp(-sweepWidth * 0.5f, sweepWidth * 0.5f, i / (float)(count - 1));
             Vector3 impact = TowerCombatEffects.GroundAt(center + groundRight * offset);
             int damage = ability.damage / count + (i < ability.damage % count ? 1 : 0);
-            TowerCombatEffects.DropEgg(impact, i * 0.13f, () => DamageAirstrikeArea(center, ability.radius, damage), castActive);
+            TowerCombatEffects.DropEgg(impact, i * 0.13f, () => DamageAirstrikeArea(center, ability.radius, damage, detectsCamo), castActive);
         }
     }
 
-    private static void DamageAirstrikeArea(Vector3 center, float radius, int damage)
+    private static void DamageAirstrikeArea(Vector3 center, float radius, int damage, bool detectsCamo)
     {
         foreach (EnemyStats enemy in EnemyStats.Active.ToArray())
-            if (enemy != null && FlatDistance(center, enemy.transform.position) <= radius + enemy.BodyRadius)
+            if (enemy != null && enemy.CanBeDetected(detectsCamo) && FlatDistance(center, enemy.transform.position) <= radius + enemy.BodyRadius)
                 enemy.TakeDamage(damage);
     }
 
@@ -149,7 +151,7 @@ public class TowerAbilityRuntime : MonoBehaviour
         return true;
     }
 
-    private static bool TryFindNearestLanePoint(Vector3 origin, out Vector3 center)
+    private bool TryFindNearestLanePoint(Vector3 origin, out Vector3 center)
     {
         const int samples = 96;
         center = origin;
@@ -183,7 +185,7 @@ public class TowerAbilityRuntime : MonoBehaviour
 
         foreach (EnemyStats enemy in EnemyStats.Active)
         {
-            if (enemy == null) continue;
+            if (enemy == null || !enemy.CanBeDetected(Tower.CombatStats.canHitCamo)) continue;
             float distance = FlatDistance(origin, enemy.transform.position);
             if (distance >= nearest) continue;
             nearest = distance;
@@ -193,11 +195,12 @@ public class TowerAbilityRuntime : MonoBehaviour
     }
     private IEnumerator CloudRoutine(Vector3 center, TowerPathAbilitySettings a)
     {
+        bool detectsCamo = Tower.CombatStats.canHitCamo;
         float elapsed = 0f;
         while (elapsed < a.duration)
         {
             foreach (EnemyStats enemy in EnemyStats.Active.ToArray())
-                if (enemy != null && FlatDistance(center, enemy.transform.position) <= a.radius + enemy.BodyRadius)
+                if (enemy != null && enemy.CanBeDetected(detectsCamo) && FlatDistance(center, enemy.transform.position) <= a.radius + enemy.BodyRadius)
                 { enemy.ApplyDamageVulnerability(a.damageTakenMultiplier, a.pulseInterval * 1.5f); enemy.ApplySlow(a.slowMultiplier, a.slowDuration); enemy.ApplyDamageOverTime(a.dotDamagePerTick, a.pulseInterval * 2f, a.dotTickInterval); }
             yield return new WaitForSeconds(Mathf.Max(0.1f, a.pulseInterval)); elapsed += Mathf.Max(0.1f, a.pulseInterval);
         }

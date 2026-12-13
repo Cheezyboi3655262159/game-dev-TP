@@ -26,6 +26,7 @@ public sealed class MafiaBoss : MonoBehaviour
     private float nextBuff;
     private bool landed;
     private bool billionaireSummoned;
+    private bool lastBuffWasBillionaire;
 
     public float DistanceFromEntrance => distanceFromEntrance;
     public bool IsLanding => !landed;
@@ -136,23 +137,28 @@ public sealed class MafiaBoss : MonoBehaviour
             if (enemy.TryGetComponent<EnemyMiniBoss>(out _))
                 continue;
 
-            if (Random.Range(0, ++candidates) == 0)
+            int weight = traits.IsCamo ? 3 : 1;
+            candidates += weight;
+            if (Random.Range(0, candidates) < weight)
                 chosen = traits;
         }
 
-        if (billionaire != null)
+        if (billionaire != null && (!lastBuffWasBillionaire || chosen == null))
             chosen = billionaire;
 
         if (chosen == null)
             return false;
 
-        string buff = chosen.ApplyMafiaBuff(buffDuration);
+        float duration = chosen.GetMafiaBuffDuration(buffDuration);
+        string buff = chosen.ApplyMafiaBuff(duration);
         if (buff == null)
             return false;
 
+        lastBuffWasBillionaire = chosen.UsesMafiaCharge;
         ShowCastPose(buffPose);
-        bossHud.ShowAnnouncement(chosen.UsesMafiaCharge ? buff : $"{buff}  ({buffDuration:0}s)", 5f);
-        TowerCombatEffects.EnemyRally(chosen.transform.position, 1.5f);
+        bossHud.ShowAnnouncement(chosen.UsesMafiaCharge ? buff : $"{buff}  ({duration:0}s)", 5f);
+        if (!chosen.IsCamo)
+            TowerCombatEffects.EnemyRally(chosen.transform.position, 1.5f);
         return true;
     }
 

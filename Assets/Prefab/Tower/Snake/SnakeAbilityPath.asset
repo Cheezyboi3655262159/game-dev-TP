@@ -22,11 +22,14 @@ MonoBehaviour:
       mode: 0
       value: 2
   - upgradeName: Lingering Venom
-    description: Make poison last longer.
+    description: Make poison last longer and detect camouflaged enemies.
     cost: 145
     changes:
     - stat: 13
       mode: 0
+      value: 1
+    - stat: 7
+      mode: 2
       value: 1
   - upgradeName: Concentrated Toxin
     description: Improve poison and attack speed.

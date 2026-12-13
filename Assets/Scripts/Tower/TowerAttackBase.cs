@@ -155,13 +155,13 @@ public abstract class TowerAttackBase : MonoBehaviour
     /// </summary>
     protected bool CanAffect(EnemyStats enemy, TowerStats stats)
     {
-        if (enemy == null || enemy.IsDead)
+        if (enemy == null || !enemy.CanBeDetected(stats.canHitCamo))
             return false;
 
         if ((enemyLayer.value & (1 << enemy.gameObject.layer)) == 0)
             return false;
 
-        return !enemy.IsCamo || stats.canHitCamo;
+        return true;
     }
 
     /// <summary>Distance on the ground plane only (ignores height).</summary>
