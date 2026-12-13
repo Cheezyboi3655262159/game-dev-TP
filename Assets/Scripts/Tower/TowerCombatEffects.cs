@@ -105,14 +105,15 @@ public sealed class TowerCombatEffects : MonoBehaviour
 
     private const float EggFlightTime = 0.62f;
 
-    public static void DropEgg(Vector3 impact, float delay, Action onImpact, Func<bool> castActive)
+    public static void DropEgg(Vector3 impact, float delay, Action onImpact, Func<bool> castActive,
+        EagleSoundEffects sounds = null)
     {
         Quaternion view = ViewRotation();
         Vector3 start = impact + Vector3.up * 5.2f + view * new Vector3(-4.0f, 3.0f, -0.5f);
         TowerCombatEffects effect = Spawn("Eagle Egg", start);
         SpriteRenderer renderer = effect.MakeSprite(EggSprite(), Color.white);
         renderer.enabled = false;
-        effect.StartCoroutine(effect.EggFall(renderer, start, impact, delay, onImpact, castActive));
+        effect.StartCoroutine(effect.EggFall(renderer, start, impact, delay, onImpact, castActive, sounds));
     }
 
     public static void FeatherImpact(Sprite feather, Vector3 target, Vector3 direction)
@@ -268,14 +269,24 @@ public sealed class TowerCombatEffects : MonoBehaviour
     }
 
     private IEnumerator EggFall(SpriteRenderer renderer, Vector3 start, Vector3 impact, float delay, Action onImpact,
-        Func<bool> castActive)
+        Func<bool> castActive, EagleSoundEffects sounds)
     {
         if (delay > 0f) yield return new WaitForSeconds(delay);
+        if (!castActive())
+        {
+            Destroy(gameObject);
+            yield break;
+        }
+
         renderer.enabled = true;
         transform.localScale = Vector3.one * (1.22f * VisualScale);
+        AudioSource fallAudio = sounds != null ? sounds.StartEggFall(gameObject) : null;
 
         for (float elapsed = 0f; elapsed < EggFlightTime && castActive(); elapsed += Time.deltaTime)
         {
+            if (fallAudio != null)
+                fallAudio.pitch = Time.timeScale;
+
             float t = elapsed / EggFlightTime;
             Vector3 drop = Vector3.Lerp(start, impact, t);
             drop.y = Mathf.Lerp(start.y, impact.y, t * t);
@@ -286,6 +297,8 @@ public sealed class TowerCombatEffects : MonoBehaviour
 
         if (castActive())
         {
+            if (sounds != null)
+                sounds.PlayEggCrack();
             Puffs(impact, 5, 0.65f, new Color(1f, 0.90f, 0.63f), 0.34f, 0.75f);
             Ring(impact, 0.15f * VisualScale, 1.30f * VisualScale, 0.28f, Gold, 0.07f);
             onImpact?.Invoke();

@@ -48,7 +48,9 @@ public class EnemyStats : MonoBehaviour
     public float MoveSpeed => moveSpeed;
     public bool IsCamo => isCamo;
     public bool IsFullyCloaked => Time.time < cloakUntil;
-    public bool CanBeDetected(bool detectsCamo) => !IsDead && !IsFullyCloaked && (!IsCamo || detectsCamo);
+    public bool CanBeDetected(bool detectsCamo) =>
+        !IsDead && !IsDamageProtected && !IsFullyCloaked && (!IsCamo || detectsCamo);
+    private bool IsDamageProtected => mafiaBoss != null && mafiaBoss.IsDamageProtected;
     public int Reward => (int)Math.Min(int.MaxValue,
         (long)Mathf.RoundToInt(reward * mafiaStatMultiplier) + (billionaire != null ? billionaire.TotalCashStolen : 0L));
     public int LivesDamage => Mathf.RoundToInt(livesDamage * mafiaStatMultiplier);
@@ -241,7 +243,7 @@ public class EnemyStats : MonoBehaviour
     /// </summary>
     public void ApplyDamageOverTime(int damagePerTick, float duration, float tickInterval)
     {
-        if (IsDead || damagePerTick <= 0 || duration <= 0f)
+        if (IsDead || IsDamageProtected || damagePerTick <= 0 || duration <= 0f)
             return;
 
         bool alreadyActive = dotTimeLeft > 0f;
@@ -264,10 +266,10 @@ public class EnemyStats : MonoBehaviour
         damageTakenMultiplier = Mathf.Max(damageTakenMultiplier, Mathf.Max(1f, multiplier));
         vulnerabilityTimeLeft = Mathf.Max(vulnerabilityTimeLeft, duration);
     }
-    /// <summary>Reduces health. Does nothing if the enemy is already dead.</summary>
+    /// <summary>Reduces health if the enemy is alive and can take damage.</summary>
     public void TakeDamage(int amount)
     {
-        if (IsDead || amount <= 0 || (mafiaBoss != null && mafiaBoss.IsLanding))
+        if (IsDead || IsDamageProtected || amount <= 0)
             return;
 
         float defense = Mathf.Min(

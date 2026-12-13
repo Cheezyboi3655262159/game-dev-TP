@@ -192,6 +192,10 @@ MonoBehaviour:
   drawRange: 1
   hitMode: 0
   impactEffect: 3
+  biteSound: {fileID: 8300000, guid: 370c79b4c3dc443b98e5b85469da323e, type: 3}
+  biteVolume: 0.52
+  poisonReleaseSound: {fileID: 8300000, guid: 37206d900e944ec0821daf5b5592d3c6, type: 3}
+  poisonReleaseVolume: 0.56
   applySlow: 1
   slowMultiplier: 0.5
   slowDuration: 2

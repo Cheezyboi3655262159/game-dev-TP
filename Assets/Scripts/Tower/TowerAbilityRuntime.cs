@@ -64,6 +64,9 @@ public class TowerAbilityRuntime : MonoBehaviour
     private void LionRally(TowerPathAbilitySettings ability, int tier, Func<bool> castActive)
     {
         Tower source = Tower;
+        if (source.TryGetComponent(out LionSoundEffects lionSounds))
+            lionSounds.PlayRoar();
+
         float range = source.CurrentStats.range;
         TowerCombatEffects.Rally(source.transform.position, range, ability.duration, castActive);
         if (TryGetComponent(out TowerSpriteAnimation visual))
@@ -82,6 +85,9 @@ public class TowerAbilityRuntime : MonoBehaviour
         float radius = Tower.CurrentStats.range;
         float travelTime = tier >= 5 ? 0.65f : 0.5f;
         TowerCombatEffects.Shockwave(center, radius, travelTime, tier, castActive);
+        if (TryGetComponent(out MeleeAttack melee))
+            melee.PlayShockwaveSound();
+
         StartCoroutine(PropagateShockwave(center, radius, travelTime, ability));
     }
 
@@ -117,6 +123,7 @@ public class TowerAbilityRuntime : MonoBehaviour
 
     private void Airstrike(TowerPathAbilitySettings ability, Vector3 center, int tier, Func<bool> castActive)
     {
+        TryGetComponent(out EagleSoundEffects sounds);
         bool detectsCamo = Tower.CombatStats.canHitCamo;
         int count = tier >= 5 ? 5 : 2;
         Camera view = Camera.main;
@@ -130,7 +137,8 @@ public class TowerAbilityRuntime : MonoBehaviour
             float offset = Mathf.Lerp(-sweepWidth * 0.5f, sweepWidth * 0.5f, i / (float)(count - 1));
             Vector3 impact = TowerCombatEffects.GroundAt(center + groundRight * offset);
             int damage = ability.damage / count + (i < ability.damage % count ? 1 : 0);
-            TowerCombatEffects.DropEgg(impact, i * 0.13f, () => DamageAirstrikeArea(center, ability.radius, damage, detectsCamo), castActive);
+            TowerCombatEffects.DropEgg(impact, i * 0.13f,
+                () => DamageAirstrikeArea(center, ability.radius, damage, detectsCamo), castActive, sounds);
         }
     }
 
@@ -147,6 +155,9 @@ public class TowerAbilityRuntime : MonoBehaviour
 
         Vector3 center = TowerCombatEffects.GroundAt(lanePoint);
         TowerCombatEffects.PoisonCloud(center, ability.radius, ability.duration, tier, castActive);
+        if (TryGetComponent(out MeleeAttack melee))
+            melee.PlayPoisonReleaseSound();
+
         StartCoroutine(CloudRoutine(center, ability));
         return true;
     }

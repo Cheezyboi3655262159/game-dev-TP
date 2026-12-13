@@ -27,6 +27,10 @@ public class CurrencyPickup : MonoBehaviour
     [Tooltip("How high the pickup hops on the way down.")]
     [SerializeField, Min(0f)] private float arcHeight = 0.8f;
 
+    [Header("Pickup Audio")]
+    [SerializeField] private AudioClip collectSound;
+    [SerializeField, Range(0f, 1f)] private float collectVolume = 0.6f;
+
     [Header("Events")]
     [Tooltip("Invoked when the pickup is collected, with its value. Hook a sound or an effect here.")]
     [SerializeField] private UnityEvent<int> onCollected;
@@ -38,7 +42,10 @@ public class CurrencyPickup : MonoBehaviour
     public int Value => value;
 
     private const float EnemyCoinCollectDelay = 0.6f;
+    private const float CollectSoundInterval = 0.06f;
     private static readonly HashSet<CurrencyPickup> pendingEnemyCoins = new();
+    private static AudioSource pickupAudio;
+    private static float nextCollectSoundTime;
     private bool autoCollect;
 
     public static bool HasPendingEnemyCoins(Scene scene)
@@ -127,12 +134,35 @@ public class CurrencyPickup : MonoBehaviour
         if (autoCollect) pendingEnemyCoins.Remove(this);
 
         if (PlayerMoney.Instance != null)
+        {
             PlayerMoney.Instance.Add(value);
+            PlayCollectSound();
+        }
         else
             Debug.LogWarning($"[CurrencyPickup] '{name}': no PlayerMoney in the scene - the money was lost.", this);
 
         onCollected?.Invoke(value);
         Destroy(gameObject);
+    }
+
+    private void PlayCollectSound()
+    {
+        if (collectSound == null || collectVolume <= 0f) return;
+
+        if (pickupAudio == null || pickupAudio.gameObject.scene != gameObject.scene)
+        {
+            var emitter = new GameObject("Coin Pickup Audio");
+            SceneManager.MoveGameObjectToScene(emitter, gameObject.scene);
+            pickupAudio = emitter.AddComponent<AudioSource>();
+            pickupAudio.playOnAwake = false;
+            pickupAudio.spatialBlend = 0f;
+            nextCollectSoundTime = 0f;
+        }
+
+        // Nearby coins often get collected together. One chime is enough to confirm the pickup.
+        if (Time.unscaledTime < nextCollectSoundTime) return;
+        pickupAudio.PlayOneShot(collectSound, collectVolume * MusicSettings.SoundVolume);
+        nextCollectSoundTime = Time.unscaledTime + CollectSoundInterval;
     }
 
     private void OnDestroy()

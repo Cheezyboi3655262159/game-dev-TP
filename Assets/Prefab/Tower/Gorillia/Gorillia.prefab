@@ -188,6 +188,10 @@ MonoBehaviour:
   drawRange: 1
   hitMode: 2
   impactEffect: 2
+  groundSmashSound: {fileID: 8300000, guid: 21ce780b4ead4fc78d522f87dbae3532, type: 3}
+  groundSmashVolume: 0.55
+  shockwaveSound: {fileID: 8300000, guid: a93802d0de8a4922b593d470b78ff6b4, type: 3}
+  shockwaveVolume: 0.65
   applySlow: 0
   slowMultiplier: 0.5
   slowDuration: 2

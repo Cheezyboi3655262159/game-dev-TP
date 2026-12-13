@@ -14,6 +14,8 @@ public class Projectile : MonoBehaviour
     [SerializeField, Min(0f)] private float hitRadius = 0.2f;
 
     [SerializeField] private Sprite flightSprite;
+    [SerializeField] private AudioClip impactSound;
+    [SerializeField, Range(0f, 1f)] private float impactVolume = 0.35f;
 
     private Transform spriteVisual;
     private Transform cameraView;
@@ -72,7 +74,7 @@ public class Projectile : MonoBehaviour
             transform.position = Vector3.MoveTowards(transform.position, impact, step);
             if ((transform.position - impact).sqrMagnitude < 0.000001f || step <= 0f)
             {
-                TowerCombatEffects.FeatherImpact(flightSprite, impact, direction);
+                PlayImpact(impact);
                 Destroy(gameObject);
             }
             return;
@@ -132,7 +134,7 @@ public class Projectile : MonoBehaviour
 
     private void HitEnemy(EnemyStats enemy)
     {
-        TowerCombatEffects.FeatherImpact(flightSprite, enemy.transform.position, direction);
+        PlayImpact(enemy.transform.position);
         alreadyHit.Add(enemy);
         pierceLeft--;
 
@@ -140,6 +142,12 @@ public class Projectile : MonoBehaviour
             Explode(enemy.transform.position);
         else
             enemy.TakeDamage(damage);
+    }
+
+    private void PlayImpact(Vector3 position)
+    {
+        TowerCombatEffects.FeatherImpact(flightSprite, position, direction);
+        EagleSoundEffects.PlayOneShot(impactSound, impactVolume, gameObject.scene);
     }
 
     // Damages every valid enemy near the point of impact (including the one that was hit).

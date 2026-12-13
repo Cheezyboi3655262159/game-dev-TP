@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,7 @@ public sealed class LevelMenuController : MonoBehaviour
     [SerializeField] private string mainMenuScene = "MainMenu";
     [Tooltip("Leave empty for the final level.")]
     [SerializeField] private string nextLevelScene;
+    [SerializeField] private LevelVictoryOutro victoryOutro;
 
     private LevelMenuView pauseView;
     private float previousSpeed;
@@ -69,12 +71,29 @@ public sealed class LevelMenuController : MonoBehaviour
     private void ShowResult(bool victory)
     {
         finished = true;
-        won = victory;
         Time.timeScale = 0f;
         ClearUiSelection();
         pauseView.gameObject.SetActive(false);
+
+        if (victory && victoryOutro != null && victoryOutro.IsConfigured)
+            StartCoroutine(ShowVictoryAfterOutro());
+        else
+            ShowResultOverlay(victory);
+    }
+
+    private IEnumerator ShowVictoryAfterOutro()
+    {
+        yield return victoryOutro.Play();
+        ShowResultOverlay(victory: true, keepOutroVisible: true);
+    }
+
+    private void ShowResultOverlay(bool victory, bool keepOutroVisible = false)
+    {
+        won = victory;
         LevelMenuView result = Instantiate(victory ? winPrefab : failurePrefab, transform);
         result.Bind(this, victory && CanLoadNextLevel);
+        if (keepOutroVisible)
+            result.ShowCutsceneThroughOverlay();
         result.ShowOverlay(true);
     }
 

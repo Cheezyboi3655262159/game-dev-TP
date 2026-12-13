@@ -38,6 +38,12 @@ public class TowerPlacementController : MonoBehaviour
     [SerializeField] private Button sellTowerButton;
     [SerializeField, Range(0f, 1f)] private float sellRefundPercent = 0.5f;
 
+    [Header("Tower Action Sounds")]
+    [SerializeField] private AudioClip placementSound;
+    [SerializeField] private AudioClip sellSound;
+    [SerializeField] private AudioClip upgradeSound;
+    [SerializeField, Range(0f, 1f)] private float towerActionVolume = 0.6f;
+
     [Header("Hotkeys")]
     [SerializeField] private Key tower1Hotkey = Key.Digit1;
     [SerializeField] private Key tower2Hotkey = Key.Digit2;
@@ -64,6 +70,7 @@ public class TowerPlacementController : MonoBehaviour
     private readonly List<RaycastResult> pointerUiHits = new();
     private JungleLevelMap jungleMap;
     private GameObject preview;
+    private AudioSource towerActionAudio;
     private Tower[] placementNeighbors;
     private float previewRadius;
     private LineRenderer placementIndicator;
@@ -341,6 +348,7 @@ public class TowerPlacementController : MonoBehaviour
         Tower placedTower = placed.GetComponent<Tower>();
         if (placedTower != null) placedTower.RegisterPurchaseCost(selectedItem.cost);
         MoveToFloor(placed.transform, floorPosition);
+        PlayTowerActionSound(placementSound);
         message = $"Placed {GetDisplayName(selectedItem)}.";
         SetMessage(message);
         CancelPlacement();
@@ -602,6 +610,7 @@ public class TowerPlacementController : MonoBehaviour
             return;
         }
 
+        PlayTowerActionSound(upgradeSound);
         SetMessage($"Bought {upgrade.upgradeName} for {selectedTower.name}.");
         RefreshTowerInfo();
     }
@@ -694,10 +703,26 @@ public class TowerPlacementController : MonoBehaviour
         }
 
         if (PlayerMoney.Instance != null) PlayerMoney.Instance.Add(refund);
+        PlayTowerActionSound(sellSound);
         SetMessage(forcedByBodyguards
             ? $"Bodyguards sold {soldName} for ${refund} refund."
             : $"Sold {soldName} for ${refund} refund.");
     }
+
+    private void PlayTowerActionSound(AudioClip clip)
+    {
+        if (clip == null || towerActionVolume <= 0f) return;
+
+        if (towerActionAudio == null)
+        {
+            towerActionAudio = gameObject.AddComponent<AudioSource>();
+            towerActionAudio.playOnAwake = false;
+            towerActionAudio.spatialBlend = 0f;
+        }
+
+        towerActionAudio.PlayOneShot(clip, towerActionVolume * MusicSettings.SoundVolume);
+    }
+
     private void RefreshTowerInfo()
     {
         if (selectedTower == null)

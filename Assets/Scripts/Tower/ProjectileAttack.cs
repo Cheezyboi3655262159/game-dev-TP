@@ -57,6 +57,9 @@ public class ProjectileAttack : TowerAttackBase
 
             if (!Launch(origin, shotDirection, stats))
                 return;
+
+            if (i == 0 && TryGetComponent(out EagleSoundEffects sounds))
+                sounds.PlayLaunch();
         }
     }
 
@@ -65,7 +68,8 @@ public class ProjectileAttack : TowerAttackBase
         Vector3 origin = firePoint.position;
         Vector3 offset = targetPosition - origin;
         Vector3 direction = offset.sqrMagnitude > 0.0001f ? offset.normalized : transform.forward;
-        Launch(origin, direction, stats, targetPosition);
+        if (Launch(origin, direction, stats, targetPosition) && TryGetComponent(out EagleSoundEffects sounds))
+            sounds.PlayLaunch();
     }
 
     private bool Launch(Vector3 origin, Vector3 direction, TowerStats stats, Vector3? nettedTowerImpact = null)

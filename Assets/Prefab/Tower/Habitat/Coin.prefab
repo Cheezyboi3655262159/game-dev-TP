@@ -132,6 +132,8 @@ MonoBehaviour:
   lifetime: 12
   dropTime: 0.4
   arcHeight: 0.8
+  collectSound: {fileID: 8300000, guid: cffeb069f42648e4b8fa48db76fad6c9, type: 3}
+  collectVolume: 0.6
   onCollected:
     m_PersistentCalls:
       m_Calls: []

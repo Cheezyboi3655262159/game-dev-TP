@@ -5,6 +5,8 @@ using UnityEngine.UI;
 
 public sealed class MenuSceneNavigation : MonoBehaviour
 {
+    private const float ReadyToActivateProgress = 0.9f;
+    private const float CompletedBarHoldSeconds = 0.25f;
     private bool loading;
     private GameObject loadingCanvas;
     private Image loadingFill;
@@ -27,15 +29,39 @@ public sealed class MenuSceneNavigation : MonoBehaviour
         loading = true;
         Time.timeScale = 1f;
         BuildLoadingCanvas(sceneName);
-        var operation = SceneManager.LoadSceneAsync(sceneName);
-        operation.allowSceneActivation = false;
-        while (operation.progress < 0.9f)
+        yield return FadeLoadingIn();
+
+        // Give the fully visible Canvas a render frame before loading starts.
+        yield return null;
+
+        AsyncOperation operation;
+        try
         {
-            SetProgress(operation.progress / 0.9f);
+            operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception, this);
+            operation = null;
+        }
+
+        if (operation == null)
+        {
+            Debug.LogError($"Could not load scene '{sceneName}'.", this);
+            Destroy(loadingCanvas);
+            loading = false;
+            yield break;
+        }
+
+        operation.allowSceneActivation = false;
+        while (operation.progress < ReadyToActivateProgress)
+        {
+            SetProgress(operation.progress / ReadyToActivateProgress);
             yield return null;
         }
+
         SetProgress(1f);
-        yield return new WaitForSecondsRealtime(0.15f);
+        yield return new WaitForSecondsRealtime(CompletedBarHoldSeconds);
         operation.allowSceneActivation = true;
     }
 
@@ -50,7 +76,7 @@ public sealed class MenuSceneNavigation : MonoBehaviour
         loadingGroup = loadingCanvas.AddComponent<CanvasGroup>();
         loadingGroup.alpha = 0f;
 
-        var background = CreateImage("Loading Background", loadingCanvas.transform, new Color(0.02f, 0.06f, 0.035f, 0.96f));
+        var background = CreateImage("Loading Background", loadingCanvas.transform, new Color(0.02f, 0.06f, 0.035f, 1f));
         Stretch(background.rectTransform);
         var panel = CreateImage("Loading Panel", loadingCanvas.transform, new Color(0.08f, 0.20f, 0.12f, 0.98f));
         SetRect(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520f, 220f));
@@ -67,11 +93,12 @@ public sealed class MenuSceneNavigation : MonoBehaviour
         SetRect(loadingLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -55f), new Vector2(420f, 35f));
     }
 
-    private IEnumerator FadeLoadingIn() {
-        if (loadingGroup == null) yield break;
+    private IEnumerator FadeLoadingIn()
+    {
         float elapsed = 0f;
         const float duration = 0.28f;
-        while (elapsed < duration) {
+        while (elapsed < duration)
+        {
             elapsed += Time.unscaledDeltaTime;
             loadingGroup.alpha = Mathf.Clamp01(elapsed / duration);
             yield return null;
@@ -82,8 +109,8 @@ public sealed class MenuSceneNavigation : MonoBehaviour
     private void SetProgress(float value)
     {
         value = Mathf.Clamp01(value);
-        if (loadingFill != null) loadingFill.rectTransform.anchorMax = new Vector2(value, 1f);
-        if (loadingLabel != null) loadingLabel.text = $"Loading... {Mathf.RoundToInt(value * 100f)}%";
+        loadingFill.rectTransform.anchorMax = new Vector2(value, 1f);
+        loadingLabel.text = $"Loading... {Mathf.FloorToInt(value * 100f)}%";
     }
 
     private static Image CreateImage(string name, Transform parent, Color color)

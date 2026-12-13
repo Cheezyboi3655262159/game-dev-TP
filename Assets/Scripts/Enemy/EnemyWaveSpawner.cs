@@ -26,6 +26,8 @@ public class EnemyWaveSpawner : MonoBehaviour
         public List<EnemyGroup> enemies = new List<EnemyGroup>();
         [Tooltip("Optional boss that spawns as the wave begins.")]
         public GameObject bossAtStart;
+        [Tooltip("Wave number when the Mafia boss spawned here becomes vulnerable. Leave at 0 for no wave-based protection.")]
+        [Min(0)] public int mafiaVulnerableFromWave;
         [Tooltip("Optional boss that spawns as the wave ends, including when the wave is skipped.")]
         public GameObject bossAtEnd;
     }
@@ -40,8 +42,6 @@ public class EnemyWaveSpawner : MonoBehaviour
     [SerializeField] private List<Wave> waves = new List<Wave>();
     [SerializeField, Min(0f)] private float delayBetweenGroups = 0f;
     [SerializeField, Min(0f)] private float skipLockoutSeconds = 30f;
-    [Tooltip("In Unity Play Mode, let Skip end preparation or advance to the next wave immediately.")]
-    [SerializeField] private bool immediateSkipInEditor = true;
 
     [Header("Main UI Canvas")]
     [SerializeField] private Text waveCounterLabel;
@@ -120,11 +120,6 @@ public class EnemyWaveSpawner : MonoBehaviour
         if (Time.timeScale == 0f || waveRoutine == null || skipRequested || timerRemaining <= 0f)
             return false;
 
-        bool currentWaveHasBoss = currentWaveIndex >= 0 && currentWaveIndex < TotalWaves &&
-            waves[currentWaveIndex]?.bossAtEnd != null;
-        if (Application.isEditor && immediateSkipInEditor && (currentWaveIndex < TotalWaves - 1 || currentWaveHasBoss))
-            return true;
-
         if (isPreparing || !waveSpawningFinished || currentWaveIndex < 0 || currentWaveIndex >= TotalWaves)
             return false;
 
@@ -141,16 +136,16 @@ public class EnemyWaveSpawner : MonoBehaviour
         for (currentWaveIndex = 0; currentWaveIndex < waves.Count; currentWaveIndex++)
         {
             Wave wave = waves[currentWaveIndex];
+            float duration = wave != null ? wave.duration : 1f;
             if (wave != null)
             {
                 if (wave.bossAtStart != null)
-                    SpawnEnemy(wave.bossAtStart);
+                    SpawnEnemy(wave.bossAtStart, Mathf.Clamp(wave.mafiaVulnerableFromWave, 0, TotalWaves));
 
                 waveSpawningFinished = false;
                 spawnRoutine = StartCoroutine(SpawnWave(wave));
             }
 
-            float duration = wave != null ? wave.duration : 1f;
             yield return RunCountdown(duration);
             bool skipped = skipRequested;
             skipRequested = false;
@@ -246,7 +241,7 @@ public class EnemyWaveSpawner : MonoBehaviour
             skipWaveButton.interactable = CanSkipCurrentWave();
     }
 
-    internal bool SpawnEnemy(GameObject prefab)
+    internal bool SpawnEnemy(GameObject prefab, int mafiaVulnerableFromWave = 0)
     {
         if (path == null || path.Spline == null || path.Spline.Count < 2)
         {
@@ -268,7 +263,7 @@ public class EnemyWaveSpawner : MonoBehaviour
 
         if (enemy.TryGetComponent(out MafiaBoss mafia))
         {
-            mafia.SetSpawner(this);
+            mafia.SetSpawner(this, mafiaVulnerableFromWave);
             follower.SetPath(path, mafia.DistanceFromEntrance);
         }
         else

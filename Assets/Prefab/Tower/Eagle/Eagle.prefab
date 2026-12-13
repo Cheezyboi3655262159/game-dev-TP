@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 2106660652559283252}
   - component: {fileID: 3992253127400183059}
   - component: {fileID: 4001238675323610288}
+  - component: {fileID: 3405774606134492961}
   m_Layer: 8
   m_Name: Eagle
   m_TagString: Untagged
@@ -275,3 +276,21 @@ MonoBehaviour:
   height: 3.675
   anchorHeight: -0.96
   coin: 0
+--- !u!114 &3405774606134492961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3405774606134492960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c2ad2b715694418989001c276b0ed9b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EagleSoundEffects
+  featherLaunch: {fileID: 8300000, guid: 0f1ca742680b48d18ea55bd93c00d4b1, type: 3}
+  launchVolume: 0.45
+  eggFall: {fileID: 8300000, guid: 2c117a0728e147fa94030a0eb157d31f, type: 3}
+  fallVolume: 0.25
+  eggCrack: {fileID: 8300000, guid: 964d1ea5fcfe4d70b12e777bd65aa087, type: 3}
+  crackVolume: 0.48

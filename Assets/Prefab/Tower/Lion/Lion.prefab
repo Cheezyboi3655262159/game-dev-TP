@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 7611162628794055509}
   - component: {fileID: 2574749383234506442}
   - component: {fileID: 5679684081292195272}
+  - component: {fileID: 5919713209894612401}
   m_Layer: 8
   m_Name: Lion
   m_TagString: Untagged
@@ -277,3 +278,19 @@ MonoBehaviour:
   anchorHeight: -0.96
   coin: 0
   roarOnSecondPath: 1
+--- !u!114 &5919713209894612401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5919713209894612476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 895ff46a561847b9818a09694c8113f8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LionSoundEffects
+  scratch: {fileID: 8300000, guid: 2196a5f1b5ee456b911c57c02f6df5d9, type: 3}
+  scratchVolume: 0.45
+  roar: {fileID: 8300000, guid: ef6f4cbccea1e2b429a05e27bda7effb, type: 3}
+  roarVolume: 0.65

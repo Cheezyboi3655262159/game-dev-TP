@@ -26,6 +26,18 @@ public class MeleeAttack : TowerAttackBase
     [SerializeField] private MeleeHitMode hitMode = MeleeHitMode.SingleTarget;
     [SerializeField] private ImpactEffect impactEffect;
 
+    [Header("Ground Smash Audio")]
+    [SerializeField] private AudioClip groundSmashSound;
+    [SerializeField, Range(0f, 1f)] private float groundSmashVolume = 0.55f;
+    [SerializeField] private AudioClip shockwaveSound;
+    [SerializeField, Range(0f, 1f)] private float shockwaveVolume = 0.65f;
+
+    [Header("Snake Audio")]
+    [SerializeField] private AudioClip biteSound;
+    [SerializeField, Range(0f, 1f)] private float biteVolume = 0.52f;
+    [SerializeField] private AudioClip poisonReleaseSound;
+    [SerializeField, Range(0f, 1f)] private float poisonReleaseVolume = 0.56f;
+
     [Header("Debuff: Slow")]
     [Tooltip("If ticked, every enemy hit by a swing is slowed.")]
     [SerializeField] private bool applySlow = false;
@@ -38,6 +50,7 @@ public class MeleeAttack : TowerAttackBase
 
     // Reused each swing so it doesn't create a new list every attack.
     private readonly List<EnemyStats> hitList = new List<EnemyStats>();
+    private AudioSource attackAudio;
 
     protected override void Attack(EnemyStats target, TowerStats stats)
     {
@@ -62,8 +75,13 @@ public class MeleeAttack : TowerAttackBase
         int first = tower.GetTiersBought(0);
         int second = tower.GetTiersBought(1);
         int tier = Mathf.Max(first, second);
+        if (hitList.Count > 0 && TryGetComponent(out LionSoundEffects lionSounds))
+            lionSounds.PlayScratch();
+
         if (impactEffect == ImpactEffect.GorillaSmash && hitList.Count > 0)
-            TowerCombatEffects.Smash(transform.position, tier);
+            PlayGroundSmash(transform.position, tier);
+        else if (impactEffect == ImpactEffect.SnakeBite && hitList.Count > 0)
+            PlayAttackSound(biteSound, biteVolume);
 
         // Damage only after the list is built, because killing an enemy changes the enemy list.
         foreach (EnemyStats enemy in hitList)
@@ -95,14 +113,41 @@ public class MeleeAttack : TowerAttackBase
         {
             case ImpactEffect.LionClaws:
                 TowerCombatEffects.Claws(targetPosition, first, second);
+                if (TryGetComponent(out LionSoundEffects lionSounds))
+                    lionSounds.PlayScratch();
                 break;
             case ImpactEffect.GorillaSmash:
-                TowerCombatEffects.Smash(targetPosition, tier);
+                PlayGroundSmash(targetPosition, tier);
                 break;
             case ImpactEffect.SnakeBite:
                 TowerCombatEffects.SnakeBite(targetPosition, tier);
+                PlayAttackSound(biteSound, biteVolume);
                 break;
         }
+    }
+
+    public void PlayShockwaveSound() => PlayAttackSound(shockwaveSound, shockwaveVolume);
+
+    public void PlayPoisonReleaseSound() => PlayAttackSound(poisonReleaseSound, poisonReleaseVolume);
+
+    private void PlayGroundSmash(Vector3 position, int tier)
+    {
+        TowerCombatEffects.Smash(position, tier);
+        PlayAttackSound(groundSmashSound, groundSmashVolume);
+    }
+
+    private void PlayAttackSound(AudioClip clip, float volume)
+    {
+        if (clip == null || volume <= 0f) return;
+
+        if (attackAudio == null)
+        {
+            attackAudio = gameObject.AddComponent<AudioSource>();
+            attackAudio.playOnAwake = false;
+            attackAudio.spatialBlend = 0f;
+        }
+
+        attackAudio.PlayOneShot(clip, volume * MusicSettings.SoundVolume);
     }
 
     private void ApplyDebuffs(EnemyStats enemy)

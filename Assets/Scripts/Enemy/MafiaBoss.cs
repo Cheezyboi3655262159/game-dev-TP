@@ -27,16 +27,21 @@ public sealed class MafiaBoss : MonoBehaviour
     private bool landed;
     private bool billionaireSummoned;
     private bool lastBuffWasBillionaire;
+    private int vulnerableFromWave;
+    private bool announceProtectionEnd;
 
     public float DistanceFromEntrance => distanceFromEntrance;
     public bool IsLanding => !landed;
+    public bool IsDamageProtected => IsLanding || (spawner != null && spawner.CurrentWave < vulnerableFromWave);
     public Sprite CastPose => Time.time < poseEndsAt ? castPose : null;
     public float VisualHeight => landed ? 0f : dropHeight *
         (1f - Mathf.Pow(Mathf.InverseLerp(landedAt - dropDuration, landedAt, Time.time), 2f));
 
-    public void SetSpawner(EnemyWaveSpawner source)
+    public void SetSpawner(EnemyWaveSpawner source, int firstVulnerableWave)
     {
         spawner = source;
+        vulnerableFromWave = firstVulnerableWave;
+        announceProtectionEnd = firstVulnerableWave > source.CurrentWave;
     }
 
     private void Awake()
@@ -61,7 +66,17 @@ public sealed class MafiaBoss : MonoBehaviour
             TowerCombatEffects.EnemyRally(transform.position, 2.5f);
         }
 
-        if (!landed || spawner == null || Time.deltaTime <= 0f || Time.time < poseEndsAt)
+        if (!landed || spawner == null || Time.deltaTime <= 0f)
+            return;
+
+        if (announceProtectionEnd && !IsDamageProtected)
+        {
+            announceProtectionEnd = false;
+            bossHud.ShowAnnouncement("The Mafia Boss can now take damage", 4f);
+            return;
+        }
+
+        if (Time.time < poseEndsAt)
             return;
 
         if (Time.time >= nextReinforcement)

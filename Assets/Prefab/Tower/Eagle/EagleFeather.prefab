@@ -46,3 +46,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
   hitRadius: 0.2
   flightSprite: {fileID: 21300000, guid: 8d9836ebd89e5850a61bec71feceb1a0, type: 3}
+  impactSound: {fileID: 8300000, guid: bc55e68e50a14392891d02c6bc3310b5, type: 3}
+  impactVolume: 0.35

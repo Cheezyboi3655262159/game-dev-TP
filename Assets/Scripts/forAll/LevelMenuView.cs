@@ -9,6 +9,10 @@ public sealed class LevelMenuView : MonoBehaviour
     [SerializeField] private Button restartButton;
     [SerializeField] private Button mainMenuButton;
     [SerializeField] private Button nextLevelButton;
+    [SerializeField] private GameObject pausePanel;
+    [SerializeField] private GameObject settingsPanel;
+    [SerializeField] private Button settingsButton;
+    [SerializeField] private Button settingsBackButton;
 
     public void Bind(LevelMenuController controller, bool showNextLevel = false)
     {
@@ -16,6 +20,9 @@ public sealed class LevelMenuView : MonoBehaviour
         if (resumeButton != null) resumeButton.onClick.AddListener(controller.Resume);
         restartButton.onClick.AddListener(controller.Restart);
         mainMenuButton.onClick.AddListener(controller.LoadMainMenu);
+
+        if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
+        if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettings);
 
         if (nextLevelButton == null)
             return;
@@ -36,7 +43,45 @@ public sealed class LevelMenuView : MonoBehaviour
 
     public void ShowOverlay(bool visible)
     {
+        SetSettingsVisible(false);
         overlay.SetActive(visible);
         if (pauseButton != null) pauseButton.gameObject.SetActive(!visible);
+    }
+
+    private void OpenSettings()
+    {
+        SetSettingsVisible(true);
+        SelectControl(settingsPanel.GetComponentInChildren<Slider>());
+    }
+
+    private void CloseSettings()
+    {
+        SetSettingsVisible(false);
+        SelectControl(settingsButton);
+    }
+
+    private void SetSettingsVisible(bool visible)
+    {
+        if (settingsPanel == null || pausePanel == null) return;
+
+        pausePanel.SetActive(!visible);
+        settingsPanel.SetActive(visible);
+    }
+
+    private static void SelectControl(Selectable control)
+    {
+        var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+        if (eventSystem != null && control != null)
+            eventSystem.SetSelectedGameObject(control.gameObject);
+    }
+
+    public void ShowCutsceneThroughOverlay()
+    {
+        if (!overlay.TryGetComponent<Image>(out var backdrop)) return;
+
+        // The cutscene supplies the dark background. The transparent graphic still blocks gameplay clicks.
+        Color color = backdrop.color;
+        color.a = 0f;
+        backdrop.color = color;
     }
 }

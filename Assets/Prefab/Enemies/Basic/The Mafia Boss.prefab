@@ -156,7 +156,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2698bd8fb4b9bd146acfcb0aed3c3931, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyStats
-  maxHealth: 2950
+  maxHealth: 4500
   moveSpeed: 0
   isCamo: 0
   reward: 650
